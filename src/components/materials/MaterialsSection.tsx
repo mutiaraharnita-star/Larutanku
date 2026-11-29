@@ -77,11 +77,20 @@ export const MaterialsSection: React.FC = () => {
       : 'Rujukan umum kimia larutan';
   };
 
+  const scrollToTopContent = () => {
+    const mainContainer = document.querySelector('.app-main-container');
+    if (mainContainer) {
+      mainContainer.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleNextModule = () => {
     if (currentModuleIndex < LEARNING_MODULES.length - 1) {
       setSelectedModuleId(LEARNING_MODULES[currentModuleIndex + 1].id);
       setShowAllReferences(false);
-      window.scrollTo({ top: 120, behavior: 'smooth' });
+      scrollToTopContent();
     }
   };
 
@@ -89,7 +98,7 @@ export const MaterialsSection: React.FC = () => {
     if (currentModuleIndex > 0) {
       setSelectedModuleId(LEARNING_MODULES[currentModuleIndex - 1].id);
       setShowAllReferences(false);
-      window.scrollTo({ top: 120, behavior: 'smooth' });
+      scrollToTopContent();
     }
   };
 
@@ -151,88 +160,9 @@ export const MaterialsSection: React.FC = () => {
         )}
       </div>
 
-      {/* MAIN TWO-COLUMN CONTENT */}
+      {/* MAIN TWO-COLUMN CONTENT: MATERI DI TENGAH, SUBBAB DI KANAN */}
       <div className="materials-layout">
-        {/* SIDEBAR: MODULE LIST */}
-        <aside className="materials-sidebar">
-          <h3 className="sidebar-title">Daftar Bab Materi</h3>
-          <div className="module-nav-list">
-            {filteredModules.map((mod) => {
-              const isActive = mod.id === selectedModuleId;
-              const isCompleted = progress.completedModules.includes(mod.id);
-
-              return (
-                <button
-                  key={mod.id}
-                  id={`module-nav-btn-${mod.id}`}
-                  type="button"
-                  className={`module-nav-item ${isActive && !showAllReferences ? 'active' : ''} ${
-                    isCompleted ? 'completed' : ''
-                  }`}
-                  onClick={() => {
-                    setSelectedModuleId(mod.id);
-                    setShowAllReferences(false);
-                    window.scrollTo({ top: 120, behavior: 'smooth' });
-                  }}
-                >
-                  <div className="mod-nav-num">
-                    {isCompleted ? <CheckCircle2 size={16} className="text-teal" /> : mod.number}
-                  </div>
-                  <div className="mod-nav-details">
-                    <span className="mod-nav-title">{mod.title}</span>
-                    <span className="mod-nav-meta">
-                      <Clock size={12} /> {mod.estimatedMinutes} menit
-                    </span>
-                  </div>
-                  <ChevronRight size={16} className="mod-nav-arrow" />
-                </button>
-              );
-            })}
-
-            {/* Sidebar Link to Full References */}
-            <div className="sidebar-ref-divider" />
-            <button
-              type="button"
-              id="sidebar-goto-references"
-              className={`module-nav-item reference-nav-item ${showAllReferences ? 'active' : ''}`}
-              onClick={() => {
-                setShowAllReferences(true);
-                window.scrollTo({ top: 120, behavior: 'smooth' });
-              }}
-            >
-              <div className="mod-nav-num ref-badge">
-                <BookMarked size={16} />
-              </div>
-              <div className="mod-nav-details">
-                <span className="mod-nav-title">Daftar Rujukan Lengkap</span>
-                <span className="mod-nav-meta">
-                  <Library size={12} /> {COMPREHENSIVE_REFERENCES.length} Sumber Standar
-                </span>
-              </div>
-              <ChevronRight size={16} className="mod-nav-arrow" />
-            </button>
-          </div>
-
-          {/* Quick Help Card */}
-          <div className="sidebar-help-card">
-            <Sparkles size={20} className="help-icon" />
-            <h4 className="help-title">Uji Praktik di Lab</h4>
-            <p className="help-text">
-              Sudah memahami teorinya? Uji langsung larutan di Laboratorium Virtual kami!
-            </p>
-            <button
-              type="button"
-              id="sidebar-goto-lab"
-              className="btn btn-primary btn-sm full-width"
-              onClick={() => setActiveTab('lab')}
-            >
-              <FlaskConical size={16} />
-              <span>Buka Lab Virtual</span>
-            </button>
-          </div>
-        </aside>
-
-        {/* CONTENT AREA: ACTIVE MODULE OR ALL REFERENCES */}
+        {/* CONTENT AREA: ACTIVE MODULE OR ALL REFERENCES (BAGIAN TENGAH, BERGULIR) */}
         <main className="materials-article-area">
           {showAllReferences ? (
             <div className="comprehensive-references-view" id="all-references-section">
@@ -243,7 +173,7 @@ export const MaterialsSection: React.FC = () => {
                     className="all-refs-back-btn"
                     onClick={() => {
                       setShowAllReferences(false);
-                      window.scrollTo({ top: 120, behavior: 'smooth' });
+                      scrollToTopContent();
                     }}
                   >
                     <ArrowLeft size={16} />
@@ -309,7 +239,7 @@ export const MaterialsSection: React.FC = () => {
                     className="btn btn-primary"
                     onClick={() => {
                       setShowAllReferences(false);
-                      window.scrollTo({ top: 120, behavior: 'smooth' });
+                      scrollToTopContent();
                     }}
                   >
                     <span>Lanjutkan Membaca Bab {currentModule.number}</span>
@@ -447,7 +377,7 @@ export const MaterialsSection: React.FC = () => {
                       className="btn-view-all-refs"
                       onClick={() => {
                         setShowAllReferences(true);
-                        window.scrollTo({ top: 120, behavior: 'smooth' });
+                        scrollToTopContent();
                       }}
                       title="Buka seluruh pustaka rujukan pembelajaran kimia"
                     >
@@ -517,6 +447,85 @@ export const MaterialsSection: React.FC = () => {
           </article>
           )}
         </main>
+
+        {/* SIDEBAR: MODULE LIST (PANEL SAMPING KANAN, TIDAK BERGULIR/STICKY) */}
+        <aside className="materials-sidebar">
+          <h3 className="sidebar-title">Subbab Materi</h3>
+          <div className="module-nav-list">
+            {filteredModules.map((mod) => {
+              const isActive = mod.id === selectedModuleId;
+              const isCompleted = progress.completedModules.includes(mod.id);
+
+              return (
+                <button
+                  key={mod.id}
+                  id={`module-nav-btn-${mod.id}`}
+                  type="button"
+                  className={`module-nav-item ${isActive && !showAllReferences ? 'active' : ''} ${
+                    isCompleted ? 'completed' : ''
+                  }`}
+                  onClick={() => {
+                    setSelectedModuleId(mod.id);
+                    setShowAllReferences(false);
+                    scrollToTopContent();
+                  }}
+                >
+                  <div className="mod-nav-num">
+                    {isCompleted ? <CheckCircle2 size={13} className="text-teal" /> : mod.number}
+                  </div>
+                  <div className="mod-nav-details">
+                    <span className="mod-nav-title">{mod.title}</span>
+                    <span className="mod-nav-meta">
+                      <Clock size={11} /> {mod.estimatedMinutes} menit
+                    </span>
+                  </div>
+                  <ChevronRight size={13} className="mod-nav-arrow" />
+                </button>
+              );
+            })}
+
+            {/* Sidebar Link to Full References */}
+            <div className="sidebar-ref-divider" />
+            <button
+              type="button"
+              id="sidebar-goto-references"
+              className={`module-nav-item reference-nav-item ${showAllReferences ? 'active' : ''}`}
+              onClick={() => {
+                setShowAllReferences(true);
+                scrollToTopContent();
+              }}
+            >
+              <div className="mod-nav-num ref-badge">
+                <BookMarked size={13} />
+              </div>
+              <div className="mod-nav-details">
+                <span className="mod-nav-title">Daftar Rujukan Lengkap</span>
+                <span className="mod-nav-meta">
+                  <Library size={11} /> {COMPREHENSIVE_REFERENCES.length} Sumber Standar
+                </span>
+              </div>
+              <ChevronRight size={13} className="mod-nav-arrow" />
+            </button>
+          </div>
+
+          {/* Quick Help Card */}
+          <div className="sidebar-help-card">
+            <Sparkles size={16} className="help-icon" />
+            <h4 className="help-title">Uji Praktik di Lab</h4>
+            <p className="help-text">
+              Sudah memahami teorinya? Uji langsung larutan di Laboratorium Virtual kami!
+            </p>
+            <button
+              type="button"
+              id="sidebar-goto-lab"
+              className="btn btn-primary btn-sm full-width"
+              onClick={() => setActiveTab('lab')}
+            >
+              <FlaskConical size={14} />
+              <span>Buka Lab Virtual</span>
+            </button>
+          </div>
+        </aside>
       </div>
     </div>
   );
