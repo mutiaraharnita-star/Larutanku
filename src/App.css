@@ -13,6 +13,15 @@
               #f8fafc;
 }
 
+.app-main-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 100vh;
+}
+
 .main-content-layout {
   flex: 1;
   width: 100%;
@@ -235,6 +244,255 @@
   background: #0284c7;
   color: #fff;
   border-radius: var(--radius-full);
+}
+
+/* ==========================================================================
+   LEFT SIDEBAR NAVBAR (Desktop: min-width: 1024px)
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .app-root-wrapper {
+    flex-direction: row !important;
+    align-items: stretch;
+  }
+
+  .app-main-container {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .navbar-container {
+    width: 270px !important;
+    min-width: 270px !important;
+    max-width: 270px !important;
+    height: 100vh !important;
+    position: sticky !important;
+    top: 0 !important;
+    left: 0 !important;
+    border-bottom: none !important;
+    border-right: 1px solid var(--border-color) !important;
+    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.02) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain;
+    z-index: 100;
+  }
+
+  .navbar-container::-webkit-scrollbar {
+    width: 4px;
+  }
+  .navbar-container::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .navbar-container::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+  }
+
+  .navbar-content {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    padding: 24px 16px !important;
+    gap: 20px !important;
+    box-sizing: border-box !important;
+    max-width: 100% !important;
+  }
+
+  .sidebar-brand-wrapper {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 4px 16px;
+    border-bottom: 1px solid #f1f5f9;
+    gap: 8px;
+  }
+
+  .sidebar-brand-wrapper .navbar-brand {
+    border-bottom: none;
+    padding: 0;
+    flex: 1;
+  }
+
+  .sidebar-close-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #64748b;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  .sidebar-close-btn:hover {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #ef4444;
+    transform: scale(1.05);
+  }
+
+  .app-root-wrapper.sidebar-hidden .navbar-container {
+    display: none !important;
+  }
+
+  .app-root-wrapper.sidebar-hidden .main-content-layout {
+    max-width: 1380px !important;
+  }
+
+  .desktop-nav {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    width: 100% !important;
+    flex: 1;
+  }
+
+  .nav-button {
+    width: 100% !important;
+    justify-content: flex-start !important;
+    padding: 11px 14px !important;
+    gap: 12px !important;
+    border-radius: 10px !important;
+    font-size: 0.92rem !important;
+  }
+
+  .nav-button:hover {
+    background-color: #f0f9ff;
+    color: #0284c7;
+  }
+
+  .nav-button.active {
+    background-color: #e0f2fe;
+    color: #0284c7;
+    font-weight: 700;
+  }
+
+  .nav-indicator {
+    bottom: auto !important;
+    left: 0 !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 4px !important;
+    height: 22px !important;
+    border-radius: 0 4px 4px 0 !important;
+  }
+
+  .teacher-badge-mini {
+    margin-left: auto;
+  }
+
+  .navbar-right {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    width: 100% !important;
+    margin-top: auto !important;
+    padding-top: 16px !important;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  .progress-pill {
+    width: 100% !important;
+    justify-content: space-between !important;
+    padding: 8px 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  .nav-auth-wrapper,
+  .role-switcher-wrapper {
+    width: 100% !important;
+    position: relative !important;
+  }
+
+  .btn-nav-login {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 10px 16px !important;
+  }
+
+  .role-indicator-pill {
+    width: 100% !important;
+    justify-content: flex-start !important;
+    padding: 8px 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  .role-dropdown-menu {
+    top: auto !important;
+    bottom: calc(100% + 8px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.12) !important;
+  }
+
+  .main-content-layout {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 28px 24px 60px;
+    width: 100%;
+  }
+}
+
+.sidebar-reopen-btn {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 8px 12px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-full);
+  color: #0f172a;
+  font-size: 0.86rem;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.1);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  animation: fadeInSidebarBtn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar-reopen-btn:hover {
+  background: #f0f9ff;
+  border-color: #0284c7;
+  color: #0284c7;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.2);
+}
+
+@keyframes fadeInSidebarBtn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 1023px) {
+  .sidebar-close-btn,
+  .sidebar-reopen-btn {
+    display: none !important;
+  }
 }
 
 /* ==========================================================================

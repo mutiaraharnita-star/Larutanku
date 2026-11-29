@@ -18,7 +18,11 @@ import {
 } from 'lucide-react';
 import { useProgress, type ActiveTab } from '../context/ProgressContext';
 
-export const Navbar: React.FC = () => {
+interface NavbarProps {
+  onHideSidebar?: () => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ onHideSidebar }) => {
   const {
     activeTab,
     setActiveTab,
@@ -86,24 +90,40 @@ export const Navbar: React.FC = () => {
   return (
     <header className="navbar-container" id="header-navbar">
       <div className="navbar-content">
-        {/* Brand / Logo */}
-        <div
-          className="navbar-brand"
-          id="navbar-brand"
-          onClick={() => handleSelectTab('beranda')}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="brand-icon-wrapper">
-            <FlaskConical className="brand-icon" size={24} />
-            <Sparkles className="brand-sparkle" size={12} />
-          </div>
-          <div className="brand-text">
-            <div className="brand-title">
-              ChemLearn <span className="highlight-xii">XII</span>
+        {/* Brand / Logo & Sidebar Hide Toggle */}
+        <div className="sidebar-brand-wrapper">
+          <div
+            className="navbar-brand"
+            id="navbar-brand"
+            onClick={() => handleSelectTab('beranda')}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="brand-icon-wrapper">
+              <FlaskConical className="brand-icon" size={24} />
+              <Sparkles className="brand-sparkle" size={12} />
             </div>
-            <span className="brand-subtitle">Larutan Elektrolit & Nonelektrolit</span>
+            <div className="brand-text">
+              <div className="brand-title">
+                ChemLearn <span className="highlight-xii">XII</span>
+              </div>
+              <span className="brand-subtitle">Larutan Elektrolit & Nonelektrolit</span>
+            </div>
           </div>
+
+          {/* Tombol Silang (X) untuk Menyembunyikan Navbar (Tampilan Penuh) */}
+          {onHideSidebar && (
+            <button
+              type="button"
+              className="sidebar-close-btn"
+              id="btn-sidebar-close"
+              onClick={onHideSidebar}
+              title="Sembunyikan Navigasi (Tampilan Penuh)"
+              aria-label="Sembunyikan navigasi agar tampilan penuh"
+            >
+              <X size={18} />
+            </button>
+          )}
         </div>
 
         {/* Desktop Navigation */}

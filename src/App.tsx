@@ -11,7 +11,7 @@ import { QuestionBankSection } from './components/teacher/QuestionBankSection';
 import { GradeRecapSection } from './components/teacher/GradeRecapSection';
 import { AuthModal } from './components/auth/AuthModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
-import { Lock, LogIn } from 'lucide-react';
+import { Lock, LogIn, Menu } from 'lucide-react';
 import './App.css';
 
 interface TeacherRouteGuardProps {
@@ -117,12 +117,28 @@ const MainContent: React.FC = () => {
 
 const AppShell: React.FC = () => {
   const { authModalOpen, authTargetRole, authReason, closeAuthModal } = useProgress();
+  const [sidebarHidden, setSidebarHidden] = React.useState<boolean>(false);
 
   return (
-    <div className="app-root-wrapper" id="chemlearn-app">
-      <Navbar />
-      <MainContent />
-      <Footer />
+    <div className={`app-root-wrapper ${sidebarHidden ? 'sidebar-hidden' : ''}`} id="chemlearn-app">
+      <Navbar onHideSidebar={() => setSidebarHidden(true)} />
+      <div className="app-main-container">
+        {sidebarHidden && (
+          <button
+            type="button"
+            className="sidebar-reopen-btn"
+            id="btn-sidebar-reopen"
+            onClick={() => setSidebarHidden(false)}
+            title="Tampilkan Menu Navigasi"
+            aria-label="Tampilkan menu navigasi"
+          >
+            <Menu size={18} />
+            <span>Tampilkan Menu</span>
+          </button>
+        )}
+        <MainContent />
+        <Footer />
+      </div>
 
       {/* Global Auth Modal for switching roles with PIN */}
       {authModalOpen && (
