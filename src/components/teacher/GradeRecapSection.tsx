@@ -33,6 +33,44 @@ import type { QuizSubmission, StudentLearningProgressDoc } from '../../types/che
 
 const KKM_SCORE = 75;
 
+const isValidStudentEmail = (email?: string | null): boolean => {
+  if (!email) return false;
+  const clean = email.trim().toLowerCase();
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  if (!emailRegex.test(clean)) return false;
+  if (clean === 'k91714878@gmail.com' || clean === 'k91712878@gmail.com') return false;
+  if (
+    clean.endsWith('@chemlearn.id') ||
+    clean.endsWith('@example.com') ||
+    clean.endsWith('@test.com') ||
+    clean.endsWith('@mock.com')
+  ) {
+    return false;
+  }
+  return true;
+};
+
+const isBogusStudentName = (name?: string | null): boolean => {
+  if (!name) return true;
+  const clean = name.trim().toLowerCase();
+  const mockNames = [
+    'budi santoso',
+    'bella safitri',
+    'dimas pratama',
+    'siti nurhaliza',
+    'rizky ramadhan',
+    'nabila putri',
+    'fajar hidayat',
+    'ahmad fauzi',
+    'dra. siti aminah, m.pd',
+    'putri ayu wandira',
+    'siswa kimia (mode bebas)',
+    'tamu / pengunjung',
+    'pengguna google',
+  ];
+  return mockNames.includes(clean);
+};
+
 interface AggregatedStudent {
   uid: string;
   name: string;
@@ -54,7 +92,6 @@ export const GradeRecapSection: React.FC = () => {
   const {
     quizSubmissions,
     deleteQuizSubmission,
-    resetQuizSubmissionsToDefault,
     clearAllQuizSubmissions,
     addQuizSubmission,
     quizQuestions,
@@ -63,6 +100,7 @@ export const GradeRecapSection: React.FC = () => {
     isDataLoading,
     refreshStudentData,
     gradeEssaySubmission,
+    cleanBogusData,
     isFirebaseConnected,
   } = useProgress();
 
@@ -81,6 +119,9 @@ export const GradeRecapSection: React.FC = () => {
 
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const addDialogRef = useAccessibleDialog(showAddModal, () => setShowAddModal(false));
+
+  // Purge bogus / mock data state
+  const [isCleaning, setIsCleaning] = useState<boolean>(false);
 
   // Student Detail Modal state
   const [selectedStudent, setSelectedStudent] = useState<AggregatedStudent | null>(null);
@@ -103,11 +144,15 @@ export const GradeRecapSection: React.FC = () => {
   const [newSimTotal, setNewSimTotal] = useState<number>(10);
 
   // Aggregate student data across Users, Student Progress, and Quiz Submissions
+  // STRICT FILTER: Only show legitimate students with valid non-mock emails and non-bogus names
   const aggregatedStudents: AggregatedStudent[] = useMemo(() => {
     const studentMap = new Map<string, AggregatedStudent>();
 
     // 1. Process all registered users with role 'siswa'
     allStudentsUsers.forEach((user) => {
+      if (!isValidStudentEmail(user.email) || isBogusStudentName(user.name)) {
+        return;
+      }
       studentMap.set(user.id, {
         uid: user.id,
         name: user.name || 'Siswa Kimia',
@@ -128,6 +173,9 @@ export const GradeRecapSection: React.FC = () => {
 
     // 2. Merge progress data from student_progress collection
     allStudentsProgress.forEach((prog: StudentLearningProgressDoc) => {
+      if (!isValidStudentEmail(prog.studentEmail) || isBogusStudentName(prog.studentName)) {
+        return;
+      }
       const existing = studentMap.get(prog.uid);
       if (existing) {
         existing.completedModules = prog.completedModules || [];
@@ -160,6 +208,8 @@ export const GradeRecapSection: React.FC = () => {
 
     // 3. Merge submissions and attach to corresponding student
     quizSubmissions.forEach((sub) => {
+      if (isBogusStudentName(sub.studentName)) return;
+
       const matchKey =
         (sub.uid && studentMap.has(sub.uid) && sub.uid) ||
         Array.from(studentMap.keys()).find((k) => {
@@ -178,11 +228,12 @@ export const GradeRecapSection: React.FC = () => {
         if (!student.lastActiveAt || sub.submittedAt) {
           student.lastActiveAt = sub.submittedAt;
         }
-      } else {
-        const fallbackId = sub.uid || `anon_${sub.studentName.replace(/\s+/g, '_')}`;
+      } else if (isValidStudentEmail(sub.userEmail)) {
+        // Only include if submission is tied to a valid registered student email
+        const fallbackId = sub.uid || `sub_${(sub.userEmail || '').replace(/[^a-zA-Z0-9]/g, '_')}`;
         studentMap.set(fallbackId, {
-          uid: sub.uid || 'guest-session',
-          name: sub.studentName || 'Siswa',
+          uid: sub.uid || fallbackId,
+          name: sub.studentName || 'Siswa Kimia',
           email: sub.userEmail || '',
           studentClass: sub.studentClass || 'XII MIPA 1',
           avatar: '🎒',
@@ -251,9 +302,12 @@ export const GradeRecapSection: React.FC = () => {
       return b.overallPercentage - a.overallPercentage;
     });
 
-  // Filtered Quiz Submissions List
+  // Filtered Quiz Submissions List (Real Students Only)
   const filteredSubmissions = quizSubmissions
     .filter((s) => {
+      if (isBogusStudentName(s.studentName)) return false;
+      if (s.userEmail && !isValidStudentEmail(s.userEmail)) return false;
+
       const matchSearch =
         s.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         s.studentClass.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -268,6 +322,22 @@ export const GradeRecapSection: React.FC = () => {
       if (sortBy === 'name') return a.studentName.localeCompare(b.studentName);
       return 0; // default insertion order (newest first)
     });
+
+  // Action to purge bogus/dummy accounts
+  const handleCleanBogus = async () => {
+    if (!window.confirm('Bersihkan seluruh data akun bodong, entri dummy, dan sesi tamu tanpa email dari sistem dan Cloud Firestore?')) {
+      return;
+    }
+    setIsCleaning(true);
+    try {
+      const res = await cleanBogusData();
+      alert(res.message);
+    } catch (e: any) {
+      alert('Gagal membersihkan data: ' + (e?.message || 'Terjadi kesalahan'));
+    } finally {
+      setIsCleaning(false);
+    }
+  };
 
   // Export to CSV
   const handleExportCSV = () => {
@@ -390,6 +460,17 @@ export const GradeRecapSection: React.FC = () => {
             >
               <RefreshCw size={14} className={isDataLoading ? 'spin-icon' : ''} />
               <span>{isDataLoading ? 'Memuat Data...' : 'Segarkan Data'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={handleCleanBogus}
+              disabled={isCleaning || isDataLoading}
+              title="Hapus data akun dummy / bodong dan guest session tanpa email"
+              style={{ color: '#ef4444', borderColor: '#fca5a5' }}
+            >
+              <Trash2 size={14} className={isCleaning ? 'spin-icon' : ''} />
+              <span>{isCleaning ? 'Membersihkan...' : 'Bersihkan Akun Bodong'}</span>
             </button>
           </div>
         </div>
@@ -1488,20 +1569,20 @@ export const GradeRecapSection: React.FC = () => {
             <div className="confirm-icon-wrapper danger-tone">
               <AlertTriangle size={32} />
             </div>
-            <h3 className="confirm-title">Kelola Rekap Nilai Siswa</h3>
+            <h3 className="confirm-title">Kelola Rekapitulasi Data Siswa</h3>
             <p className="confirm-desc">
-              Pilih apakah Anda ingin mengembalikan data ke contoh sampel atau mengosongkan seluruh riwayat pengerjaan nilai.
+              Pilih tindakan pembersihan data untuk Dashboard Guru.
             </p>
             <div className="confirm-actions" style={{ flexDirection: 'column', gap: '8px' }}>
               <button
                 type="button"
-                className="btn btn-primary"
-                onClick={() => {
-                  resetQuizSubmissionsToDefault();
+                className="btn btn-warning"
+                onClick={async () => {
                   setShowClearModal(false);
+                  await handleCleanBogus();
                 }}
               >
-                Kembalikan ke Contoh Sampel
+                Bersihkan Akun Bodong & Data Dummy
               </button>
               <button
                 type="button"
@@ -1511,7 +1592,7 @@ export const GradeRecapSection: React.FC = () => {
                   setShowClearModal(false);
                 }}
               >
-                Kosongkan Semua Data Nilai
+                Kosongkan Semua Riwayat Kuis
               </button>
               <button type="button" className="btn btn-secondary" onClick={() => setShowClearModal(false)}>
                 Batal

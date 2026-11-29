@@ -441,69 +441,75 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         getDocs(collection(db, 'users')),
       ]);
 
-      const remoteSubs: QuizSubmission[] = subsSnap.docs.map((d: any) => {
-        const data = d.data();
-        return {
-          id: d.id,
-          uid: data.uid,
-          studentName: data.studentName || 'Siswa',
-          studentClass: data.studentClass || 'XII MIPA 1',
-          userEmail: data.userEmail || '',
-          quizTitle: data.quizTitle || 'Kuis Evaluasi Kimia XII',
-          score: data.score ?? 0,
-          totalQuestions: data.totalQuestions ?? 10,
-          percentage: data.percentage ?? 0,
-          correctCount: data.correctCount ?? data.score ?? 0,
-          incorrectCount: data.incorrectCount ?? ((data.totalQuestions ?? 10) - (data.score ?? 0)),
-          answers: data.answers || {},
-          essayAnswers: data.essayAnswers || {},
-          essayFeedback: data.essayFeedback || {},
-          submittedAt: data.submittedAt || '',
-          status: data.status || (data.percentage >= 75 ? 'Lulus' : 'Remedial'),
-          attemptNumber: data.attemptNumber || 1,
-        };
-      });
+      const remoteSubs: QuizSubmission[] = subsSnap.docs
+        .map((d: any) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            uid: data.uid,
+            studentName: data.studentName || 'Siswa',
+            studentClass: data.studentClass || 'XII MIPA 1',
+            userEmail: data.userEmail || '',
+            quizTitle: data.quizTitle || 'Kuis Evaluasi Kimia XII',
+            score: data.score ?? 0,
+            totalQuestions: data.totalQuestions ?? 10,
+            percentage: data.percentage ?? 0,
+            correctCount: data.correctCount ?? data.score ?? 0,
+            incorrectCount: data.incorrectCount ?? ((data.totalQuestions ?? 10) - (data.score ?? 0)),
+            answers: data.answers || {},
+            essayAnswers: data.essayAnswers || {},
+            essayFeedback: data.essayFeedback || {},
+            submittedAt: data.submittedAt || '',
+            status: data.status || (data.percentage >= 75 ? 'Lulus' : 'Remedial'),
+            attemptNumber: data.attemptNumber || 1,
+          };
+        })
+        .filter((s: QuizSubmission) => !isBogusSubmission(s));
       setQuizSubmissions(remoteSubs);
 
-      const pList: StudentLearningProgressDoc[] = progSnap.docs.map((d: any) => {
-        const pData = d.data();
-        return {
-          uid: d.id,
-          studentName: pData.studentName || 'Siswa',
-          studentEmail: pData.studentEmail || '',
-          studentClass: pData.studentClass || 'XII MIPA 1',
-          completedModules: Array.isArray(pData.completedModules) ? pData.completedModules : [],
-          testedSolutions: Array.isArray(pData.testedSolutions) ? pData.testedSolutions : [],
-          observations: Array.isArray(pData.observations) ? pData.observations : [],
-          highestQuizScore: pData.highestQuizScore ?? 0,
-          totalQuizAttempts: pData.totalQuizAttempts ?? 0,
-          lastQuizResult: pData.lastQuizResult || undefined,
-          overallPercentage: pData.overallPercentage ?? 0,
-          lastActivity: pData.lastActivity || 'Belum ada aktivitas',
-          lastActiveAt: pData.lastActiveAt || '',
-          updatedAt: pData.updatedAt,
-        };
-      });
+      const pList: StudentLearningProgressDoc[] = progSnap.docs
+        .map((d: any) => {
+          const pData = d.data();
+          return {
+            uid: d.id,
+            studentName: pData.studentName || 'Siswa',
+            studentEmail: pData.studentEmail || '',
+            studentClass: pData.studentClass || 'XII MIPA 1',
+            completedModules: Array.isArray(pData.completedModules) ? pData.completedModules : [],
+            testedSolutions: Array.isArray(pData.testedSolutions) ? pData.testedSolutions : [],
+            observations: Array.isArray(pData.observations) ? pData.observations : [],
+            highestQuizScore: pData.highestQuizScore ?? 0,
+            totalQuizAttempts: pData.totalQuizAttempts ?? 0,
+            lastQuizResult: pData.lastQuizResult || undefined,
+            overallPercentage: pData.overallPercentage ?? 0,
+            lastActivity: pData.lastActivity || 'Belum ada aktivitas',
+            lastActiveAt: pData.lastActiveAt || '',
+            updatedAt: pData.updatedAt,
+          };
+        })
+        .filter((p: StudentLearningProgressDoc) => isValidStudentEmail(p.studentEmail) && !isBogusStudentName(p.studentName));
       setAllStudentsProgress(pList);
 
-      const userList: AuthUser[] = usersSnap.docs.map((d: any) => {
-        const dData = d.data();
-        return {
-          id: d.id,
-          name: dData.name || 'Siswa',
-          email: dData.email || '',
-          role: dData.role || 'siswa',
-          studentClass: dData.studentClass || 'XII MIPA 1',
-          avatar: dData.avatar || (dData.role === 'guru' ? '👨‍🏫' : '🎒'),
-          authProvider: dData.authProvider || 'email',
-          createdAt: dData.createdAt
-            ? typeof dData.createdAt.toDate === 'function'
-              ? dData.createdAt.toDate().toLocaleDateString('id-ID')
-              : String(dData.createdAt)
-            : '',
-        };
-      });
-      setAllStudentsUsers(userList.filter((u) => u.role === 'siswa'));
+      const userList: AuthUser[] = usersSnap.docs
+        .map((d: any) => {
+          const dData = d.data();
+          return {
+            id: d.id,
+            name: dData.name || 'Siswa',
+            email: dData.email || '',
+            role: dData.role || 'siswa',
+            studentClass: dData.studentClass || 'XII MIPA 1',
+            avatar: dData.avatar || (dData.role === 'guru' ? '👨‍🏫' : '🎒'),
+            authProvider: dData.authProvider || 'email',
+            createdAt: dData.createdAt
+              ? typeof dData.createdAt.toDate === 'function'
+                ? dData.createdAt.toDate().toLocaleDateString('id-ID')
+                : String(dData.createdAt)
+              : '',
+          };
+        })
+        .filter((u: AuthUser) => u.role === 'siswa' && isValidStudentEmail(u.email) && !isBogusStudentName(u.name));
+      setAllStudentsUsers(userList);
     } catch (err) {
       console.warn('Manual refresh student data failed:', err);
     } finally {
@@ -635,7 +641,11 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                       : '',
                   };
                 });
-                setAllStudentsUsers(userList.filter((u) => u.role === 'siswa'));
+                setAllStudentsUsers(
+                  userList.filter(
+                    (u: AuthUser) => u.role === 'siswa' && isValidStudentEmail(u.email) && !isBogusStudentName(u.name)
+                  )
+                );
               });
             } catch (uErr) {
               console.warn('Could not setup users listener:', uErr);
@@ -663,7 +673,11 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                     updatedAt: pData.updatedAt,
                   };
                 });
-                setAllStudentsProgress(pList);
+                setAllStudentsProgress(
+                  pList.filter(
+                    (p: StudentLearningProgressDoc) => isValidStudentEmail(p.studentEmail) && !isBogusStudentName(p.studentName)
+                  )
+                );
               });
             } catch (pErr) {
               console.warn('Could not setup student_progress listener:', pErr);
@@ -704,8 +718,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 attemptNumber: data.attemptNumber || 1,
               };
             });
-            // Reflect actual Firebase data: if empty, show empty list, NOT mock data
-            setQuizSubmissions(remoteSubs);
+            // Reflect actual Firebase data: filter out mock/bogus submissions
+            setQuizSubmissions(remoteSubs.filter((s: QuizSubmission) => !isBogusSubmission(s)));
           },
           (err: any) => {
             console.warn('Firestore quiz_submissions onSnapshot error:', err);
@@ -1712,6 +1726,70 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return { success: false, message: 'Layanan Firestore tidak aktif.' };
   };
 
+  // Bersihkan data akun bodong dan sampel dummy dari storage lokal dan Firestore
+  const cleanBogusData = async (): Promise<{ success: boolean; message: string; deletedCount: number }> => {
+    if (!session.isLoggedIn || session.role !== 'guru') {
+      return { success: false, message: 'Hanya akun Guru yang berhak membersihkan data.', deletedCount: 0 };
+    }
+
+    let deleted = 0;
+
+    // 1. Bersihkan cache lokal
+    safeStorage.removeItem(STORAGE_KEY_SUBMISSIONS);
+    safeStorage.removeItem('chemlearn_last_quiz_backup');
+    const localUsers = safeStorage.getJSON<AuthUser[]>(STORAGE_KEY_USERS, []);
+    const cleanLocalUsers = localUsers.filter((u) => isValidStudentEmail(u.email) && !isBogusStudentName(u.name));
+    safeStorage.setJSON(STORAGE_KEY_USERS, cleanLocalUsers);
+    setRegisteredUsers(cleanLocalUsers);
+
+    // 2. Bersihkan dari Cloud Firestore jika terhubung
+    if (isFirebaseConfigured && db) {
+      try {
+        const subSnap = await getDocs(collection(db, 'quiz_submissions'));
+        for (const d of subSnap.docs) {
+          const data = d.data();
+          const isMockId = d.id.startsWith('sub_') && ['sub_1', 'sub_2', 'sub_3', 'sub_4', 'sub_5', 'sub_6', 'sub_7'].includes(d.id);
+          const isMock = isMockId || isBogusStudentName(data.studentName) || !data.userEmail || !isValidStudentEmail(data.userEmail);
+          if (isMock) {
+            await deleteDoc(doc(db, 'quiz_submissions', d.id));
+            deleted++;
+          }
+        }
+
+        const progSnap = await getDocs(collection(db, 'student_progress'));
+        for (const d of progSnap.docs) {
+          const data = d.data();
+          const isMock = isBogusStudentName(data.studentName) || !isValidStudentEmail(data.studentEmail);
+          if (isMock) {
+            await deleteDoc(doc(db, 'student_progress', d.id));
+            deleted++;
+          }
+        }
+
+        const usersSnap = await getDocs(collection(db, 'users'));
+        for (const d of usersSnap.docs) {
+          const data = d.data();
+          if (!isDesignatedTeacherEmail(data.email)) {
+            const isMock = isBogusStudentName(data.name) || !isValidStudentEmail(data.email);
+            if (isMock) {
+              await deleteDoc(doc(db, 'users', d.id));
+              deleted++;
+            }
+          }
+        }
+      } catch (err: any) {
+        console.warn('Error purging bogus data from Firestore:', err);
+      }
+    }
+
+    await refreshStudentData();
+    return {
+      success: true,
+      message: `Pembersihan selesai. Seluruh data akun bodong dan sampel dummy telah dibersihkan (${deleted} entri dihapus).`,
+      deletedCount: deleted,
+    };
+  };
+
   // Overall progress percentage calculation
   const totalModules = LEARNING_MODULES.length;
   const moduleScore = (progress.completedModules.length / totalModules) * 40;
@@ -1781,6 +1859,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         isDataLoading,
         refreshStudentData,
         gradeEssaySubmission,
+        cleanBogusData,
       }}
     >
       {children}
