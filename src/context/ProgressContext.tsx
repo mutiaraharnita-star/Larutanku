@@ -39,6 +39,7 @@ import {
   onSnapshot,
   query,
   orderBy,
+  where,
   serverTimestamp,
 } from '../lib/firebase';
 
@@ -218,46 +219,33 @@ const isValidStudentEmail = (email?: string | null): boolean => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   if (!emailRegex.test(clean)) return false;
   if (isDesignatedTeacherEmail(clean)) return false;
-  if (
-    clean.endsWith('@chemlearn.id') ||
-    clean.endsWith('@example.com') ||
-    clean.endsWith('@test.com') ||
-    clean.endsWith('@mock.com')
-  ) {
+  if (clean === 'siswa@chemlearn.id' || clean === 'guru@chemlearn.id') {
     return false;
   }
   return true;
 };
 
 const isBogusStudentName = (name?: string | null): boolean => {
-  if (!name) return true;
+  if (!name || !name.trim()) return true;
   const clean = name.trim().toLowerCase();
   const mockNames = [
-    'budi santoso',
-    'bella safitri',
-    'dimas pratama',
-    'siti nurhaliza',
-    'rizky ramadhan',
-    'nabila putri',
-    'fajar hidayat',
-    'ahmad fauzi',
-    'dra. siti aminah, m.pd',
-    'putri ayu wandira',
     'siswa kimia (mode bebas)',
     'tamu / pengunjung',
-    'pengguna google',
   ];
   return mockNames.includes(clean);
 };
 
+const LEGACY_MOCK_SUBMISSION_IDS = ['sub_1', 'sub_2', 'sub_3', 'sub_4', 'sub_5', 'sub_6', 'sub_7'];
+
 const isBogusSubmission = (sub: QuizSubmission): boolean => {
   if (!sub) return true;
   const id = String(sub.id || '');
-  if (['sub_1', 'sub_2', 'sub_3', 'sub_4', 'sub_5', 'sub_6', 'sub_7'].includes(id)) {
+  if (LEGACY_MOCK_SUBMISSION_IDS.includes(id)) {
     return true;
   }
-  if (isBogusStudentName(sub.studentName)) return true;
-  if (sub.userEmail && !isValidStudentEmail(sub.userEmail)) return true;
+  if (sub.userEmail === 'siswa@chemlearn.id' || sub.userEmail === 'guru@chemlearn.id') {
+    return true;
+  }
   return false;
 };
 
@@ -619,117 +607,185 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 : 'email',
           });
 
+          // Clean up any existing listeners before setting up new ones
+          unsubscribeUsers();
+          unsubscribeProgress();
+          unsubscribeSubs();
+
           // Setup Teacher Listeners if authenticated as Teacher
           if (db && (role === 'guru' || isDesignatedTeacher)) {
             // 1. Listen to all students
             try {
-              unsubscribeUsers = onSnapshot(collection(db, 'users'), (snap: any) => {
-                const userList: AuthUser[] = snap.docs.map((d: any) => {
-                  const dData = d.data();
-                  return {
-                    id: d.id,
-                    name: dData.name || 'Siswa',
-                    email: dData.email || '',
-                    role: dData.role || 'siswa',
-                    studentClass: dData.studentClass || 'XII MIPA 1',
-                    avatar: dData.avatar || (dData.role === 'guru' ? '👨‍🏫' : '🎒'),
-                    authProvider: dData.authProvider || 'email',
-                    createdAt: dData.createdAt
-                      ? typeof dData.createdAt.toDate === 'function'
-                        ? dData.createdAt.toDate().toLocaleDateString('id-ID')
-                        : String(dData.createdAt)
-                      : '',
-                  };
-                });
-                setAllStudentsUsers(
-                  userList.filter(
-                    (u: AuthUser) => u.role === 'siswa' && isValidStudentEmail(u.email) && !isBogusStudentName(u.name)
-                  )
-                );
-              });
+              unsubscribeUsers = onSnapshot(
+                collection(db, 'users'),
+                (snap: any) => {
+                  const userList: AuthUser[] = snap.docs.map((d: any) => {
+                    const dData = d.data();
+                    return {
+                      id: d.id,
+                      name: dData.name || 'Siswa',
+                      email: dData.email || '',
+                      role: dData.role || 'siswa',
+                      studentClass: dData.studentClass || 'XII MIPA 1',
+                      avatar: dData.avatar || (dData.role === 'guru' ? '👨‍🏫' : '🎒'),
+                      authProvider: dData.authProvider || 'email',
+                      createdAt: dData.createdAt
+                        ? typeof dData.createdAt.toDate === 'function'
+                          ? dData.createdAt.toDate().toLocaleDateString('id-ID')
+                          : String(dData.createdAt)
+                        : '',
+                    };
+                  });
+                  setAllStudentsUsers(
+                    userList.filter(
+                      (u: AuthUser) => u.role === 'siswa' && isValidStudentEmail(u.email) && !isBogusStudentName(u.name)
+                    )
+                  );
+                },
+                (err: any) => {
+                  console.warn('Users onSnapshot error:', err);
+                }
+              );
             } catch (uErr) {
               console.warn('Could not setup users listener:', uErr);
             }
 
             // 2. Listen to student_progress
             try {
-              unsubscribeProgress = onSnapshot(collection(db, 'student_progress'), (snap: any) => {
-                const pList: StudentLearningProgressDoc[] = snap.docs.map((d: any) => {
-                  const pData = d.data();
-                  return {
-                    uid: d.id,
-                    studentName: pData.studentName || 'Siswa',
-                    studentEmail: pData.studentEmail || '',
-                    studentClass: pData.studentClass || 'XII MIPA 1',
-                    completedModules: Array.isArray(pData.completedModules) ? pData.completedModules : [],
-                    testedSolutions: Array.isArray(pData.testedSolutions) ? pData.testedSolutions : [],
-                    observations: Array.isArray(pData.observations) ? pData.observations : [],
-                    highestQuizScore: pData.highestQuizScore ?? 0,
-                    totalQuizAttempts: pData.totalQuizAttempts ?? 0,
-                    lastQuizResult: pData.lastQuizResult || undefined,
-                    overallPercentage: pData.overallPercentage ?? 0,
-                    lastActivity: pData.lastActivity || 'Belum ada aktivitas',
-                    lastActiveAt: pData.lastActiveAt || '',
-                    updatedAt: pData.updatedAt,
-                  };
-                });
-                setAllStudentsProgress(
-                  pList.filter(
-                    (p: StudentLearningProgressDoc) => isValidStudentEmail(p.studentEmail) && !isBogusStudentName(p.studentName)
-                  )
-                );
-              });
+              unsubscribeProgress = onSnapshot(
+                collection(db, 'student_progress'),
+                (snap: any) => {
+                  const pList: StudentLearningProgressDoc[] = snap.docs.map((d: any) => {
+                    const pData = d.data();
+                    return {
+                      uid: d.id,
+                      studentName: pData.studentName || 'Siswa',
+                      studentEmail: pData.studentEmail || '',
+                      studentClass: pData.studentClass || 'XII MIPA 1',
+                      completedModules: Array.isArray(pData.completedModules) ? pData.completedModules : [],
+                      testedSolutions: Array.isArray(pData.testedSolutions) ? pData.testedSolutions : [],
+                      observations: Array.isArray(pData.observations) ? pData.observations : [],
+                      highestQuizScore: pData.highestQuizScore ?? 0,
+                      totalQuizAttempts: pData.totalQuizAttempts ?? 0,
+                      lastQuizResult: pData.lastQuizResult || undefined,
+                      overallPercentage: pData.overallPercentage ?? 0,
+                      lastActivity: pData.lastActivity || 'Belum ada aktivitas',
+                      lastActiveAt: pData.lastActiveAt || '',
+                      updatedAt: pData.updatedAt,
+                    };
+                  });
+                  setAllStudentsProgress(
+                    pList.filter(
+                      (p: StudentLearningProgressDoc) => isValidStudentEmail(p.studentEmail) && !isBogusStudentName(p.studentName)
+                    )
+                  );
+                },
+                (err: any) => {
+                  console.warn('Student progress onSnapshot error:', err);
+                }
+              );
             } catch (pErr) {
               console.warn('Could not setup student_progress listener:', pErr);
             }
+
+            // 3. Teacher listens to ALL quiz_submissions
+            try {
+              const q = query(collection(db, 'quiz_submissions'), orderBy('timestamp', 'desc'));
+              unsubscribeSubs = onSnapshot(
+                q,
+                (snapshot: any) => {
+                  setIsFirebaseConnected(true);
+                  setIsDataLoading(false);
+                  const remoteSubs: QuizSubmission[] = snapshot.docs.map((d: any) => {
+                    const data = d.data();
+                    return {
+                      id: d.id,
+                      uid: data.uid,
+                      studentName: data.studentName || 'Siswa',
+                      studentClass: data.studentClass || 'XII MIPA 1',
+                      userEmail: data.userEmail || '',
+                      quizTitle: data.quizTitle || 'Kuis Evaluasi Kimia XII',
+                      score: data.score ?? 0,
+                      totalQuestions: data.totalQuestions ?? 10,
+                      percentage: data.percentage ?? 0,
+                      correctCount: data.correctCount ?? data.score ?? 0,
+                      incorrectCount: data.incorrectCount ?? ((data.totalQuestions ?? 10) - (data.score ?? 0)),
+                      answers: data.answers || {},
+                      essayAnswers: data.essayAnswers || {},
+                      essayFeedback: data.essayFeedback || {},
+                      submittedAt: data.submittedAt || '',
+                      status: data.status || (data.percentage >= 75 ? 'Lulus' : 'Remedial'),
+                      attemptNumber: data.attemptNumber || 1,
+                    };
+                  });
+                  setQuizSubmissions(remoteSubs.filter((s: QuizSubmission) => !isBogusSubmission(s)));
+                },
+                (err: any) => {
+                  console.warn('Firestore quiz_submissions onSnapshot error (Teacher):', err);
+                  setIsDataLoading(false);
+                }
+              );
+            } catch (err) {
+              console.warn('Could not setup teacher quiz_submissions listener:', err);
+              setIsDataLoading(false);
+            }
+          } else if (db && role === 'siswa') {
+            // Student only listens to their OWN quiz submissions
+            try {
+              const q = query(
+                collection(db, 'quiz_submissions'),
+                where('uid', '==', firebaseUser.uid)
+              );
+              unsubscribeSubs = onSnapshot(
+                q,
+                (snapshot: any) => {
+                  setIsFirebaseConnected(true);
+                  setIsDataLoading(false);
+                  const remoteSubs: QuizSubmission[] = snapshot.docs.map((d: any) => {
+                    const data = d.data();
+                    return {
+                      id: d.id,
+                      uid: data.uid,
+                      studentName: data.studentName || 'Siswa',
+                      studentClass: data.studentClass || 'XII MIPA 1',
+                      userEmail: data.userEmail || '',
+                      quizTitle: data.quizTitle || 'Kuis Evaluasi Kimia XII',
+                      score: data.score ?? 0,
+                      totalQuestions: data.totalQuestions ?? 10,
+                      percentage: data.percentage ?? 0,
+                      correctCount: data.correctCount ?? data.score ?? 0,
+                      incorrectCount: data.incorrectCount ?? ((data.totalQuestions ?? 10) - (data.score ?? 0)),
+                      answers: data.answers || {},
+                      essayAnswers: data.essayAnswers || {},
+                      essayFeedback: data.essayFeedback || {},
+                      submittedAt: data.submittedAt || '',
+                      status: data.status || (data.percentage >= 75 ? 'Lulus' : 'Remedial'),
+                      attemptNumber: data.attemptNumber || 1,
+                    };
+                  });
+                  remoteSubs.sort((a, b) => (b.submittedAt || '').localeCompare(a.submittedAt || ''));
+                  setQuizSubmissions(remoteSubs.filter((s: QuizSubmission) => !isBogusSubmission(s)));
+                },
+                (err: any) => {
+                  console.warn('Firestore quiz_submissions onSnapshot error (Student):', err);
+                  setIsDataLoading(false);
+                }
+              );
+            } catch (err) {
+              console.warn('Could not setup student quiz_submissions listener:', err);
+              setIsDataLoading(false);
+            }
           }
+        } else {
+          // Logged out / guest user: cleanup listeners and reset state
+          unsubscribeUsers();
+          unsubscribeProgress();
+          unsubscribeSubs();
+          setAllStudentsUsers([]);
+          setAllStudentsProgress([]);
+          setIsDataLoading(false);
         }
       });
-    }
-
-    // Firestore Quiz Submissions real-time listener (ordered by timestamp)
-    if (db) {
-      try {
-        const q = query(collection(db, 'quiz_submissions'), orderBy('timestamp', 'desc'));
-        unsubscribeSubs = onSnapshot(
-          q,
-          (snapshot: any) => {
-            setIsFirebaseConnected(true);
-            setIsDataLoading(false);
-            const remoteSubs: QuizSubmission[] = snapshot.docs.map((d: any) => {
-              const data = d.data();
-              return {
-                id: d.id,
-                uid: data.uid,
-                studentName: data.studentName || 'Siswa',
-                studentClass: data.studentClass || 'XII MIPA 1',
-                userEmail: data.userEmail || '',
-                quizTitle: data.quizTitle || 'Kuis Evaluasi Kimia XII',
-                score: data.score ?? 0,
-                totalQuestions: data.totalQuestions ?? 10,
-                percentage: data.percentage ?? 0,
-                correctCount: data.correctCount ?? data.score ?? 0,
-                incorrectCount: data.incorrectCount ?? ((data.totalQuestions ?? 10) - (data.score ?? 0)),
-                answers: data.answers || {},
-                essayAnswers: data.essayAnswers || {},
-                essayFeedback: data.essayFeedback || {},
-                submittedAt: data.submittedAt || '',
-                status: data.status || (data.percentage >= 75 ? 'Lulus' : 'Remedial'),
-                attemptNumber: data.attemptNumber || 1,
-              };
-            });
-            // Reflect actual Firebase data: filter out mock/bogus submissions
-            setQuizSubmissions(remoteSubs.filter((s: QuizSubmission) => !isBogusSubmission(s)));
-          },
-          (err: any) => {
-            console.warn('Firestore quiz_submissions onSnapshot error:', err);
-            setIsDataLoading(false);
-          }
-        );
-      } catch (err) {
-        console.warn('Could not setup quiz_submissions listener:', err);
-        setTimeout(() => setIsDataLoading(false), 0);
-      }
     } else {
       setTimeout(() => setIsDataLoading(false), 0);
     }
@@ -830,45 +886,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const cleanEmail = email.trim().toLowerCase();
     const cleanPass = password.trim();
 
-    // 1. Check registered accounts in local storage (created via user registration form)
-    const registeredAccount = registeredUsers.find((u) => u.email.toLowerCase() === cleanEmail);
-    if (registeredAccount && registeredAccount.password) {
-      const isPasswordValid = await verifyPassword(cleanPass, registeredAccount.password);
-      if (isPasswordValid) {
-        // Upgrade legacy plain-text password to salted SHA-256 hash
-        if (!registeredAccount.password.startsWith('sha256:') && !registeredAccount.password.startsWith('hash:')) {
-          const hashed = await hashPassword(cleanPass);
-          setRegisteredUsers((prev) =>
-            prev.map((u) => (u.id === registeredAccount.id ? { ...u, password: hashed } : u))
-          );
-        }
-
-        setSession({
-          role: registeredAccount.role,
-          name: registeredAccount.name,
-          email: registeredAccount.email,
-          studentClass: registeredAccount.studentClass,
-          avatar: registeredAccount.avatar,
-          isLoggedIn: true,
-          isGuest: false,
-          authProvider: registeredAccount.authProvider,
-        });
-
-        closeAuthModal();
-
-        if (registeredAccount.role === 'guru' && (activeTabState === 'kuis' || activeTabState === 'progres')) {
-          setActiveTab('bank-soal');
-        }
-
-        return {
-          success: true,
-          message: `Selamat datang kembali, ${registeredAccount.name}!`,
-          user: registeredAccount,
-        };
-      }
-    }
-
-    // 2. Authenticate with Firebase Authentication
+    // 1. Authenticate with Firebase Authentication first if configured
     if (isFirebaseConfigured && auth) {
       try {
         const userCred = await signInWithEmailAndPassword(auth, cleanEmail, cleanPass);
@@ -937,6 +955,37 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           user: loggedUser,
         };
       } catch (error: any) {
+        // If Firebase Auth fails, check if an account exists in registeredUsers (offline/fallback)
+        const registeredAccount = registeredUsers.find((u) => u.email.toLowerCase() === cleanEmail);
+        if (registeredAccount && registeredAccount.password) {
+          const isPasswordValid = await verifyPassword(cleanPass, registeredAccount.password);
+          if (isPasswordValid) {
+            setSession({
+              uid: registeredAccount.id,
+              role: registeredAccount.role,
+              name: registeredAccount.name,
+              email: registeredAccount.email,
+              studentClass: registeredAccount.studentClass,
+              avatar: registeredAccount.avatar,
+              isLoggedIn: true,
+              isGuest: false,
+              authProvider: registeredAccount.authProvider,
+            });
+
+            closeAuthModal();
+
+            if (registeredAccount.role === 'guru' && (activeTabState === 'kuis' || activeTabState === 'progres')) {
+              setActiveTab('bank-soal');
+            }
+
+            return {
+              success: true,
+              message: `Selamat datang kembali, ${registeredAccount.name}!`,
+              user: registeredAccount,
+            };
+          }
+        }
+
         let msg = 'Gagal masuk. Periksa kembali email dan kata sandi Anda.';
         if (
           error?.code === 'auth/invalid-credential' ||
@@ -950,6 +999,44 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           msg = 'Terlalu banyak percobaan gagal. Silakan coba lagi nanti.';
         }
         return { success: false, message: msg };
+      }
+    }
+
+    // 2. Fallback when Firebase is not configured
+    const registeredAccount = registeredUsers.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (registeredAccount && registeredAccount.password) {
+      const isPasswordValid = await verifyPassword(cleanPass, registeredAccount.password);
+      if (isPasswordValid) {
+        if (!registeredAccount.password.startsWith('sha256:') && !registeredAccount.password.startsWith('hash:')) {
+          const hashed = await hashPassword(cleanPass);
+          setRegisteredUsers((prev) =>
+            prev.map((u) => (u.id === registeredAccount.id ? { ...u, password: hashed } : u))
+          );
+        }
+
+        setSession({
+          uid: registeredAccount.id,
+          role: registeredAccount.role,
+          name: registeredAccount.name,
+          email: registeredAccount.email,
+          studentClass: registeredAccount.studentClass,
+          avatar: registeredAccount.avatar,
+          isLoggedIn: true,
+          isGuest: false,
+          authProvider: registeredAccount.authProvider,
+        });
+
+        closeAuthModal();
+
+        if (registeredAccount.role === 'guru' && (activeTabState === 'kuis' || activeTabState === 'progres')) {
+          setActiveTab('bank-soal');
+        }
+
+        return {
+          success: true,
+          message: `Selamat datang kembali, ${registeredAccount.name}!`,
+          user: registeredAccount,
+        };
       }
     }
 
@@ -1748,8 +1835,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const subSnap = await getDocs(collection(db, 'quiz_submissions'));
         for (const d of subSnap.docs) {
           const data = d.data();
-          const isMockId = d.id.startsWith('sub_') && ['sub_1', 'sub_2', 'sub_3', 'sub_4', 'sub_5', 'sub_6', 'sub_7'].includes(d.id);
-          const isMock = isMockId || isBogusStudentName(data.studentName) || !data.userEmail || !isValidStudentEmail(data.userEmail);
+          const isMockId = LEGACY_MOCK_SUBMISSION_IDS.includes(d.id);
+          const isMock = isMockId || data.userEmail === 'siswa@chemlearn.id' || data.userEmail === 'guru@chemlearn.id' || isBogusStudentName(data.studentName);
           if (isMock) {
             await deleteDoc(doc(db, 'quiz_submissions', d.id));
             deleted++;
@@ -1759,7 +1846,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const progSnap = await getDocs(collection(db, 'student_progress'));
         for (const d of progSnap.docs) {
           const data = d.data();
-          const isMock = isBogusStudentName(data.studentName) || !isValidStudentEmail(data.studentEmail);
+          const isMock = data.studentEmail === 'siswa@chemlearn.id' || data.studentEmail === 'guru@chemlearn.id' || isBogusStudentName(data.studentName);
           if (isMock) {
             await deleteDoc(doc(db, 'student_progress', d.id));
             deleted++;
@@ -1770,7 +1857,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         for (const d of usersSnap.docs) {
           const data = d.data();
           if (!isDesignatedTeacherEmail(data.email)) {
-            const isMock = isBogusStudentName(data.name) || !isValidStudentEmail(data.email);
+            const isMock = data.email === 'siswa@chemlearn.id' || data.email === 'guru@chemlearn.id' || isBogusStudentName(data.name);
             if (isMock) {
               await deleteDoc(doc(db, 'users', d.id));
               deleted++;

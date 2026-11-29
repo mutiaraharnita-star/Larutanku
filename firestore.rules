@@ -2,58 +2,79 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper: Periksa apakah pengguna telah terautentikasi melalui Firebase Auth
+    // Helper: Memastikan request berasal dari user yang terautentikasi Firebase Auth
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Helper: Periksa apakah pengguna memiliki hak akses sebagai Guru
-    // 1) Email resmi guru terverifikasi: k91714878@gmail.com / k91712878@gmail.com
-    // 2) Custom Claims role == 'guru'
+    // Helper: Memeriksa apakah pengguna memiliki hak akses sebagai Guru
+    // 1) Email resmi guru terverifikasi (case-insensitive & aman jika token.email tidak ada)
+    // 2) Custom Claims token.role == 'guru' (aman dari error undefined via 'in')
     // 3) Dokumen profil di /users/{uid} memiliki role == 'guru'
     function isTeacher() {
       return isAuthenticated() && (
-        request.auth.token.email == 'k91714878@gmail.com' ||
-        request.auth.token.email == 'k91712878@gmail.com' ||
-        (request.auth.token.role == 'guru') ||
+        ('email' in request.auth.token && (
+          request.auth.token.email.lower() == 'k91714878@gmail.com' ||
+          request.auth.token.email.lower() == 'k91712878@gmail.com'
+        )) ||
+        ('role' in request.auth.token && request.auth.token.role == 'guru') ||
         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         'role' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data &&
          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'guru')
       );
     }
 
-    // 1. Dokumen Profil Pengguna (/users/{userId})
+    // =========================================================================
+    // 1. Koleksi Profil Pengguna (/users/{userId})
+    // =========================================================================
     match /users/{userId} {
-      // Guru berhak membaca seluruh profil siswa untuk rekap. Siswa hanya membaca profil miliknya.
+      // Siswa hanya membaca profil miliknya; Guru membaca seluruh data siswa untuk rekap
       allow read: if isAuthenticated() && (request.auth.uid == userId || isTeacher());
-      // Pengguna hanya boleh menulis/memperbarui dokumen akun miliknya sendiri
-      allow write: if isAuthenticated() && request.auth.uid == userId;
+      // Siswa hanya dapat membuat dan memperbarui dokumen profil miliknya sendiri
+      allow create, update: if isAuthenticated() && request.auth.uid == userId;
+      // Hanya Guru berwenang menghapus dokumen pengguna saat pembersihan/reset data
+      allow delete: if isTeacher();
     }
 
-    // 2. Bank Soal Kuis (/quiz_questions/{questionId})
+    // =========================================================================
+    // 2. Koleksi Bank Soal Evaluasi (/quiz_questions/{questionId})
+    // =========================================================================
     match /quiz_questions/{questionId} {
-      // Siswa dan pengunjung boleh membaca soal kuis untuk pengerjaan evaluasi
+      // Siswa dan publik dapat membaca butir soal untuk simulasi & evaluasi pembelajaran
       allow read: if true;
       // Hanya Guru terautentikasi yang boleh menambah, mengedit, atau menghapus butir soal
       allow create, update, delete: if isTeacher();
     }
 
-    // 3. Rekapitulasi Nilai & Hasil Pengerjaan Siswa (/quiz_submissions/{submissionId})
+    // =========================================================================
+    // 3. Koleksi Rekapitulasi Hasil Kuis (/quiz_submissions/{submissionId})
+    // =========================================================================
     match /quiz_submissions/{submissionId} {
-      // Siswa dapat mengirimkan hasil evaluasi kuis
-      allow create: if true;
-      // Guru dapat membaca dan menghapus semua submission. Siswa dapat membaca hasil pengerjaannya sendiri.
-      allow read: if isTeacher() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      // Siswa terautentikasi menyimpan submission miliknya, tamu dapat menyimpan evaluasi mandiri
+      allow create: if (isAuthenticated() && request.resource.data.uid == request.auth.uid) ||
+                       (!isAuthenticated() && request.resource.data.uid == 'guest');
+      // Siswa hanya membaca submission miliknya sendiri; Guru dapat membaca semua rekap nilai
+      allow read: if (isAuthenticated() && resource.data.uid == request.auth.uid) || isTeacher();
+      // Guru TIDAK DAPAT mengubah jawaban asli siswa secara sembarangan:
+      // UID dan jawaban siswa (answers & essayAnswers) bersifat immutable/tetap
+      allow update: if isTeacher() &&
+                       request.resource.data.uid == resource.data.uid &&
+                       request.resource.data.answers == resource.data.answers &&
+                       request.resource.data.essayAnswers == resource.data.essayAnswers;
+      // Hanya Guru yang berhak menghapus data submission saat reset nilai
       allow delete: if isTeacher();
-      // Guru dapat memperbarui submission (misal: penilaian essay manual)
-      allow update: if isTeacher();
     }
 
-    // 4. Progres Belajar & Rekap Aktivitas Siswa (/student_progress/{userId})
+    // =========================================================================
+    // 4. Koleksi Progres Belajar Siswa (/student_progress/{userId})
+    // =========================================================================
     match /student_progress/{userId} {
-      // Guru dapat memantau seluruh progres belajar siswa. Siswa hanya membaca progres miliknya.
+      // Siswa membaca progres belajarnya sendiri; Guru memantau seluruh progres siswa
       allow read: if isAuthenticated() && (request.auth.uid == userId || isTeacher());
-      // Siswa hanya boleh menyimpan/memperbarui progres akun miliknya sendiri
-      allow write: if isAuthenticated() && request.auth.uid == userId;
+      // Siswa hanya boleh membuat atau memperbarui progres belajar miliknya sendiri
+      allow create, update: if isAuthenticated() && request.auth.uid == userId;
+      // Hanya Guru yang berwenang menghapus data progres saat reset
+      allow delete: if isTeacher();
     }
   }
 }

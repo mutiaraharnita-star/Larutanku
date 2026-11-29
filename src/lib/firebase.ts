@@ -29,6 +29,9 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
+// @ts-ignore Firebase modular types in TypeScript
+import { where } from 'firebase/firestore';
+
 // Firebase configuration from environment (.env.local)
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -43,8 +46,8 @@ const firebaseConfig = {
 // Verify if valid credentials are provided
 export const isFirebaseConfigured: boolean = Boolean(
   firebaseConfig.apiKey &&
-    firebaseConfig.projectId &&
-    firebaseConfig.apiKey.length > 10
+  firebaseConfig.projectId &&
+  firebaseConfig.apiKey.length > 10
 );
 
 // Safe initialization without crashing if not configured
@@ -79,6 +82,7 @@ export {
   onSnapshot,
   query,
   orderBy,
+  where,
   serverTimestamp,
 };
 export type { FirebaseUser };

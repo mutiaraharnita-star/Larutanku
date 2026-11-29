@@ -39,37 +39,23 @@ const isValidStudentEmail = (email?: string | null): boolean => {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   if (!emailRegex.test(clean)) return false;
   if (clean === 'k91714878@gmail.com' || clean === 'k91712878@gmail.com') return false;
-  if (
-    clean.endsWith('@chemlearn.id') ||
-    clean.endsWith('@example.com') ||
-    clean.endsWith('@test.com') ||
-    clean.endsWith('@mock.com')
-  ) {
+  if (clean === 'siswa@chemlearn.id' || clean === 'guru@chemlearn.id') {
     return false;
   }
   return true;
 };
 
 const isBogusStudentName = (name?: string | null): boolean => {
-  if (!name) return true;
+  if (!name || !name.trim()) return true;
   const clean = name.trim().toLowerCase();
   const mockNames = [
-    'budi santoso',
-    'bella safitri',
-    'dimas pratama',
-    'siti nurhaliza',
-    'rizky ramadhan',
-    'nabila putri',
-    'fajar hidayat',
-    'ahmad fauzi',
-    'dra. siti aminah, m.pd',
-    'putri ayu wandira',
     'siswa kimia (mode bebas)',
     'tamu / pengunjung',
-    'pengguna google',
   ];
   return mockNames.includes(clean);
 };
+
+const LEGACY_MOCK_SUBMISSION_IDS = ['sub_1', 'sub_2', 'sub_3', 'sub_4', 'sub_5', 'sub_6', 'sub_7'];
 
 interface AggregatedStudent {
   uid: string;
@@ -208,6 +194,8 @@ export const GradeRecapSection: React.FC = () => {
 
     // 3. Merge submissions and attach to corresponding student
     quizSubmissions.forEach((sub) => {
+      if (LEGACY_MOCK_SUBMISSION_IDS.includes(sub.id)) return;
+      if (sub.userEmail === 'siswa@chemlearn.id' || sub.userEmail === 'guru@chemlearn.id') return;
       if (isBogusStudentName(sub.studentName)) return;
 
       const matchKey =
@@ -228,9 +216,9 @@ export const GradeRecapSection: React.FC = () => {
         if (!student.lastActiveAt || sub.submittedAt) {
           student.lastActiveAt = sub.submittedAt;
         }
-      } else if (isValidStudentEmail(sub.userEmail)) {
-        // Only include if submission is tied to a valid registered student email
-        const fallbackId = sub.uid || `sub_${(sub.userEmail || '').replace(/[^a-zA-Z0-9]/g, '_')}`;
+      } else {
+        // Include submission even if student profile document hasn't synced yet
+        const fallbackId = sub.uid || sub.id;
         studentMap.set(fallbackId, {
           uid: sub.uid || fallbackId,
           name: sub.studentName || 'Siswa Kimia',
@@ -305,8 +293,9 @@ export const GradeRecapSection: React.FC = () => {
   // Filtered Quiz Submissions List (Real Students Only)
   const filteredSubmissions = quizSubmissions
     .filter((s) => {
+      if (LEGACY_MOCK_SUBMISSION_IDS.includes(s.id)) return false;
+      if (s.userEmail === 'siswa@chemlearn.id' || s.userEmail === 'guru@chemlearn.id') return false;
       if (isBogusStudentName(s.studentName)) return false;
-      if (s.userEmail && !isValidStudentEmail(s.userEmail)) return false;
 
       const matchSearch =
         s.studentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
