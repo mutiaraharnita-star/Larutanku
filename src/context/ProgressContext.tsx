@@ -91,13 +91,7 @@ interface ProgressContextType {
     role: UserRole,
     studentClass?: string
   ) => Promise<{ success: boolean; message: string; user?: AuthUser }>;
-  loginWithGoogle: (account?: {
-    name: string;
-    email: string;
-    role: UserRole;
-    avatar?: string;
-    studentClass?: string;
-  }) => Promise<{ success: boolean; message: string; user?: AuthUser }>;
+  loginWithGoogle: () => Promise<{ success: boolean; message: string; user?: AuthUser }>;
   resetPasswordWithEmail: (
     email: string,
     newPassword?: string
@@ -160,30 +154,7 @@ const getProgressStorageKey = (email?: string, uid?: string): string => {
 const DEFAULT_GURU_PIN = import.meta.env.VITE_DEFAULT_GURU_PIN || '8888';
 const DEFAULT_SISWA_PIN = import.meta.env.VITE_DEFAULT_SISWA_PIN || '1234';
 
-const defaultUsers: AuthUser[] = [
-  {
-    id: 'user_siswa_1',
-    name: 'Ahmad Fauzi',
-    email: 'siswa@chemlearn.id',
-    password: 'password123',
-    role: 'siswa',
-    studentClass: 'XII MIPA 1',
-    avatar: '🎒',
-    authProvider: 'email',
-    createdAt: '2026-11-01',
-  },
-  {
-    id: 'user_guru_1',
-    name: 'Dra. Siti Aminah, M.Pd',
-    email: 'guru@chemlearn.id',
-    password: 'password123',
-    role: 'guru',
-    studentClass: undefined,
-    avatar: '👩‍🏫',
-    authProvider: 'email',
-    createdAt: '2026-11-01',
-  },
-];
+const defaultUsers: AuthUser[] = [];
 
 const defaultProgress: UserProgress = {
   completedModules: [],
@@ -202,20 +173,20 @@ const defaultSession: UserSession = {
 };
 
 const defaultStudentProfile: StudentProfile = {
-  name: 'Ahmad Fauzi',
+  name: '',
   studentClass: 'XII MIPA 1',
-  schoolName: 'SMA Negeri 1',
-  nisn: '1234567890',
+  schoolName: '',
+  nisn: '',
   avatar: '🎒',
-  email: 'siswa@chemlearn.id',
+  email: '',
   bio: 'Siswa kelas XII yang aktif mempelajari konsep kimia larutan elektrolit.',
-  updatedAt: '2026-11-01',
+  updatedAt: new Date().toISOString().split('T')[0],
 };
 
 const defaultSubmissions: QuizSubmission[] = [
   {
     id: 'sub_1',
-    studentName: 'Ahmad Fauzi',
+    studentName: 'Budi Santoso',
     studentClass: 'XII MIPA 1',
     score: 9,
     totalQuestions: 10,
@@ -292,7 +263,19 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Auth & Session State
   const [session, setSession] = useState<UserSession>(() => {
-    return safeStorage.getJSON<UserSession>(STORAGE_KEY_SESSION, defaultSession);
+    const saved = safeStorage.getJSON<UserSession>(STORAGE_KEY_SESSION, defaultSession);
+    if (
+      saved &&
+      (saved.email === 'siswa@chemlearn.id' ||
+        saved.email === 'guru@chemlearn.id' ||
+        saved.name === 'Ahmad Fauzi' ||
+        saved.name === 'Dra. Siti Aminah, M.Pd' ||
+        saved.name === 'Putri Ayu Wandira')
+    ) {
+      safeStorage.removeItem(STORAGE_KEY_SESSION);
+      return defaultSession;
+    }
+    return saved || defaultSession;
   });
 
   const [guruPin, setGuruPin] = useState<string>(() => {
@@ -309,10 +292,22 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [authInitialView, setAuthInitialView] = useState<AuthModalView>('login');
   const [authReason, setAuthReason] = useState<string>('');
 
-  // Registered Users State
+  // Registered Users State (Real registered accounts only, filters out legacy mock accounts)
   const [registeredUsers, setRegisteredUsers] = useState<AuthUser[]>(() => {
     const saved = safeStorage.getJSON<AuthUser[]>(STORAGE_KEY_USERS, defaultUsers);
-    return Array.isArray(saved) && saved.length > 0 ? saved : defaultUsers;
+    if (Array.isArray(saved)) {
+      return saved.filter(
+        (u) =>
+          u.id !== 'user_siswa_1' &&
+          u.id !== 'user_guru_1' &&
+          u.email?.toLowerCase() !== 'siswa@chemlearn.id' &&
+          u.email?.toLowerCase() !== 'guru@chemlearn.id' &&
+          u.name !== 'Ahmad Fauzi' &&
+          u.name !== 'Dra. Siti Aminah, M.Pd' &&
+          u.name !== 'Putri Ayu Wandira'
+      );
+    }
+    return [];
   });
 
   // Learning Progress State (User-Scoped)
@@ -336,7 +331,12 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   // Student Profile Storage State
   const [studentProfile, setStudentProfile] = useState<StudentProfile>(() => {
-    return safeStorage.getJSON<StudentProfile>(STORAGE_KEY_STUDENT_PROFILE, defaultStudentProfile);
+    const saved = safeStorage.getJSON<StudentProfile>(STORAGE_KEY_STUDENT_PROFILE, defaultStudentProfile);
+    if (saved && (saved.name === 'Ahmad Fauzi' || saved.email === 'siswa@chemlearn.id')) {
+      safeStorage.removeItem(STORAGE_KEY_STUDENT_PROFILE);
+      return defaultStudentProfile;
+    }
+    return saved || defaultStudentProfile;
   });
 
   // Quiz Draft / In-Progress Answers State
@@ -552,40 +552,40 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const cleanEmail = email.trim().toLowerCase();
     const cleanPass = password.trim();
 
-    // 1. Check local demo accounts first for quick offline/test login
-    const demoUser = registeredUsers.find((u) => u.email.toLowerCase() === cleanEmail);
-    if (demoUser && demoUser.password) {
-      const isPasswordValid = await verifyPassword(cleanPass, demoUser.password);
+    // 1. Check registered accounts in local storage (created via user registration form)
+    const registeredAccount = registeredUsers.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (registeredAccount && registeredAccount.password) {
+      const isPasswordValid = await verifyPassword(cleanPass, registeredAccount.password);
       if (isPasswordValid) {
         // Upgrade legacy plain-text password to salted SHA-256 hash
-        if (!demoUser.password.startsWith('sha256:') && !demoUser.password.startsWith('hash:')) {
+        if (!registeredAccount.password.startsWith('sha256:') && !registeredAccount.password.startsWith('hash:')) {
           const hashed = await hashPassword(cleanPass);
           setRegisteredUsers((prev) =>
-            prev.map((u) => (u.id === demoUser.id ? { ...u, password: hashed } : u))
+            prev.map((u) => (u.id === registeredAccount.id ? { ...u, password: hashed } : u))
           );
         }
 
         setSession({
-          role: demoUser.role,
-          name: demoUser.name,
-          email: demoUser.email,
-          studentClass: demoUser.studentClass,
-          avatar: demoUser.avatar,
+          role: registeredAccount.role,
+          name: registeredAccount.name,
+          email: registeredAccount.email,
+          studentClass: registeredAccount.studentClass,
+          avatar: registeredAccount.avatar,
           isLoggedIn: true,
           isGuest: false,
-          authProvider: demoUser.authProvider,
+          authProvider: registeredAccount.authProvider,
         });
 
         closeAuthModal();
 
-        if (demoUser.role === 'guru' && (activeTabState === 'kuis' || activeTabState === 'progres')) {
+        if (registeredAccount.role === 'guru' && (activeTabState === 'kuis' || activeTabState === 'progres')) {
           setActiveTab('bank-soal');
         }
 
         return {
           success: true,
-          message: `Selamat datang kembali, ${demoUser.name}!`,
-          user: demoUser,
+          message: `Selamat datang kembali, ${registeredAccount.name}!`,
+          user: registeredAccount,
         };
       }
     }
@@ -811,62 +811,8 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   };
 
-  // Login with Google (Real Firebase Google Sign-In with Demo Chooser Fallback)
-  const loginWithGoogle = async (account?: {
-    name: string;
-    email: string;
-    role: UserRole;
-    avatar?: string;
-    studentClass?: string;
-  }): Promise<{ success: boolean; message: string; user?: AuthUser }> => {
-    // If account was chosen manually from demo chooser
-    if (account) {
-      const targetName = account.name;
-      const targetEmail = account.email.toLowerCase();
-      const targetRole = account.role;
-      const targetClass = account.studentClass || (targetRole === 'siswa' ? 'XII MIPA 1' : undefined);
-      const targetAvatar = account.avatar || (targetRole === 'guru' ? '👩‍🏫' : '👨‍🎓');
-
-      let user = registeredUsers.find((u) => u.email.toLowerCase() === targetEmail);
-
-      if (!user) {
-        user = {
-          id: `google_${Date.now()}`,
-          name: targetName,
-          email: targetEmail,
-          role: targetRole,
-          studentClass: targetClass,
-          avatar: targetAvatar,
-          authProvider: 'google',
-          createdAt: new Date().toISOString().split('T')[0],
-        };
-        setRegisteredUsers((prev) => [user!, ...prev]);
-      }
-
-      setSession({
-        role: user.role,
-        name: user.name,
-        email: user.email,
-        studentClass: user.studentClass,
-        avatar: user.avatar,
-        isLoggedIn: true,
-        isGuest: false,
-        authProvider: 'google',
-      });
-
-      closeAuthModal();
-
-      if (user.role === 'guru') {
-        setActiveTab('bank-soal');
-      }
-
-      return {
-        success: true,
-        message: `Berhasil masuk dengan akun Google: ${user.email}`,
-        user,
-      };
-    }
-
+  // Login with Google (Real Firebase Google Sign-In Only)
+  const loginWithGoogle = async (): Promise<{ success: boolean; message: string; user?: AuthUser }> => {
     // Real Firebase Google Auth Popup
     if (isFirebaseConfigured && auth) {
       try {
@@ -950,7 +896,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     return {
       success: false,
-      message: 'Firebase belum terkonfigurasi. Silakan periksa file .env.local Anda.',
+      message: 'Layanan Google Sign-In memerlukan konfigurasi Firebase aktif. Silakan daftar atau masuk menggunakan formulir email akun asli Anda.',
     };
   };
 

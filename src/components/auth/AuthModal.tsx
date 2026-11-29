@@ -100,7 +100,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [showGoogleChooser, setShowGoogleChooser] = useState(false);
 
   if (!isOpen) return null;
 
@@ -263,7 +262,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
   };
 
-  // Handle Direct Google Sign In Button Click (Real Firebase Popup or Chooser)
+  // Handle Direct Google Sign In Button Click (Real Firebase Popup)
   const handleGoogleLoginClick = async () => {
     setErrorMsg('');
     setSuccessMsg('');
@@ -277,34 +276,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         setTimeout(() => {
           onClose();
         }, 600);
-      } else {
-        // If popup closed or cancelled by user, show interactive demo chooser
-        setShowGoogleChooser(true);
-      }
-    } catch {
-      setIsLoading(false);
-      setShowGoogleChooser(true);
-    }
-  };
-
-  // Handle Google Login Choice from Chooser
-  const handleSelectGoogleAccount = async (account: {
-    name: string;
-    email: string;
-    role: UserRole;
-    avatar?: string;
-    studentClass?: string;
-  }) => {
-    setIsLoading(true);
-    setShowGoogleChooser(false);
-    try {
-      const res = await loginWithGoogle(account);
-      setIsLoading(false);
-      if (res.success) {
-        setSuccessMsg(res.message);
-        setTimeout(() => {
-          onClose();
-        }, 500);
       } else {
         setErrorMsg(res.message);
       }
@@ -423,92 +394,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         )}
 
-        {/* GOOGLE ACCOUNT CHOOSER OVERLAY / DRAWER */}
-        {showGoogleChooser && (
-          <div className="google-chooser-box">
-            <div className="g-chooser-header">
-              <GoogleIcon size={20} />
-              <div className="g-chooser-titles">
-                <strong>Pilih Akun Google</strong>
-                <small>Lanjutkan ke ChemLearn XII Kimia SMA</small>
-              </div>
-              <button
-                type="button"
-                className="g-close-btn"
-                onClick={() => setShowGoogleChooser(false)}
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="g-account-list">
-              <button
-                type="button"
-                className="g-account-item"
-                onClick={() =>
-                  handleSelectGoogleAccount({
-                    name: 'Ahmad Fauzi',
-                    email: 'ahmad.fauzi@gmail.com',
-                    role: 'siswa',
-                    studentClass: 'XII MIPA 1',
-                    avatar: '👨‍🎓',
-                  })
-                }
-              >
-                <div className="g-avatar bg-blue">AF</div>
-                <div className="g-acc-info">
-                  <span className="g-acc-name">Ahmad Fauzi</span>
-                  <span className="g-acc-email">ahmad.fauzi@gmail.com (Siswa XII MIPA 1)</span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                className="g-account-item"
-                onClick={() =>
-                  handleSelectGoogleAccount({
-                    name: 'Putri Ayu Wandira',
-                    email: 'putri.ayu@gmail.com',
-                    role: 'siswa',
-                    studentClass: 'XII MIPA 2',
-                    avatar: '🎒',
-                  })
-                }
-              >
-                <div className="g-avatar bg-emerald">PA</div>
-                <div className="g-acc-info">
-                  <span className="g-acc-name">Putri Ayu Wandira</span>
-                  <span className="g-acc-email">putri.ayu@gmail.com (Siswa XII MIPA 2)</span>
-                </div>
-              </button>
-
-              <div style={{
-                margin: '8px 0',
-                padding: '10px 12px',
-                background: '#f8fafc',
-                border: '1px dashed #cbd5e1',
-                borderRadius: '8px',
-                fontSize: '0.8rem',
-                color: '#64748b',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}>
-                <Lock size={15} style={{ color: '#8b5cf6', flexShrink: 0 }} />
-                <span>Akun Tenaga Pendidik / Guru terlindungi dan hanya dapat diakses melalui login email terverifikasi.</span>
-              </div>
-            </div>
-
-            <div className="g-chooser-footer">
-              <small>Simulasi aman Google OAuth 2.0 untuk pembelajaran kimia</small>
-            </div>
-          </div>
-        )}
-
         {/* =========================================================================
             VIEW 1: FORM LOGIN
             ========================================================================= */}
-        {view === 'login' && !showGoogleChooser && (
+        {view === 'login' && (
           <form className="auth-form" onSubmit={handleLoginSubmit}>
             {targetRole === 'guru' && (
               <div style={{
@@ -648,14 +537,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         {/* =========================================================================
             VIEW 2: FORM REGISTER
             ========================================================================= */}
-        {view === 'register' && !showGoogleChooser && (
+        {view === 'register' && (
           <form className="auth-form" onSubmit={handleRegisterSubmit}>
             {/* Google Sign Up Button */}
             <button
               type="button"
               id="btn-register-with-google"
               className="btn-google-auth"
-              onClick={() => setShowGoogleChooser(true)}
+              onClick={handleGoogleLoginClick}
               disabled={isLoading}
             >
               <GoogleIcon size={18} />
