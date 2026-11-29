@@ -3359,7 +3359,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 20px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-content-box {
@@ -3603,12 +3606,34 @@
   border-radius: 20px;
   width: 100%;
   max-width: 460px;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
   box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(226, 232, 240, 0.9);
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
   position: relative;
   animation: modalPopIn 240ms cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   flex-direction: column;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.auth-modal-card::-webkit-scrollbar {
+  width: 6px;
+}
+
+.auth-modal-card::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.auth-modal-card::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.auth-modal-card::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 @keyframes modalPopIn {
@@ -3623,14 +3648,18 @@
 }
 
 .auth-card-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   padding: 24px 24px 16px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
   border-bottom: 1px solid #f1f5f9;
-  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
-  position: relative;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .auth-brand-area {
@@ -6594,7 +6623,6 @@
   }
 
   .modal-content-box,
-  .auth-modal-card,
   .bs-modal-dialog,
   .confirm-modal-dialog {
     width: 95% !important;
@@ -6602,6 +6630,16 @@
     margin: 12px auto !important;
     padding: 20px 16px !important;
     box-sizing: border-box !important;
+  }
+
+  .auth-modal-card {
+    width: 95% !important;
+    max-width: 95vw !important;
+    max-height: calc(100dvh - 24px) !important;
+    margin: 12px auto !important;
+    box-sizing: border-box !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
   }
 
   .gateway-card {
