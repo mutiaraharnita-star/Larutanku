@@ -4,7 +4,6 @@ import {
   Lock,
   KeyRound,
   User,
-  GraduationCap,
   Eye,
   EyeOff,
   AlertCircle,
@@ -52,7 +51,7 @@ const GoogleIcon: React.FC<{ size?: number }> = ({ size = 18 }) => (
 
 export const AuthModal: React.FC<AuthModalProps> = ({
   isOpen,
-  targetRole,
+  targetRole: _targetRole,
   onClose,
   reason,
 }) => {
@@ -63,7 +62,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     loginWithGoogle,
     resetPasswordWithEmail,
     isFirebaseConfigured,
-    guruPin,
   } = useProgress();
 
   const [view, setView] = useState<AuthModalView>(() => authInitialView || 'login');
@@ -80,9 +78,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   // Register form state
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
-  const [regRole, setRegRole] = useState<UserRole>(() => (targetRole === 'guru' ? 'guru' : 'siswa'));
-  const [regTeacherCode, setRegTeacherCode] = useState('');
-  const [regClass, setRegClass] = useState('XII MIPA 1');
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
@@ -143,17 +138,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return;
     }
 
-    if (regRole === 'guru') {
-      if (!regTeacherCode.trim()) {
-        setErrorMsg('Kode otorisasi guru wajib diisi untuk mendaftarkan akun guru.');
-        return;
-      }
-      if (regTeacherCode.trim() !== (guruPin || '8888').trim()) {
-        setErrorMsg('Kode otorisasi guru tidak valid! Pendaftaran akun guru hanya diperuntukkan bagi tenaga pendidik berwenang.');
-        return;
-      }
-    }
-
     if (regPassword.length < 6) {
       setErrorMsg('Kata sandi minimal 6 karakter demi keamanan akun Anda.');
       return;
@@ -170,8 +154,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         regName,
         regEmail,
         regPassword,
-        regRole,
-        regRole === 'siswa' ? regClass : undefined
+        'siswa'
       );
       setIsLoading(false);
       if (res.success) {
@@ -399,24 +382,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             ========================================================================= */}
         {view === 'login' && (
           <form className="auth-form" onSubmit={handleLoginSubmit}>
-            {targetRole === 'guru' && (
-              <div style={{
-                background: '#faf5ff',
-                border: '1px solid #d8b4fe',
-                borderRadius: '8px',
-                padding: '10px 14px',
-                fontSize: '0.84rem',
-                color: '#6b21a8',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                marginBottom: '16px'
-              }}>
-                <Lock size={16} style={{ color: '#9333ea', flexShrink: 0 }} />
-                <span><strong>Akses Khusus Guru Terlindungi:</strong> Silakan masuk dengan akun Guru resmi untuk mengakses Bank Soal dan Rekap Nilai Siswa.</span>
-              </div>
-            )}
-
             {/* Google Sign In Button */}
             <button
               type="button"
@@ -588,89 +553,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 />
               </div>
             </div>
-
-            {/* Peran / Role Selector */}
-            <div className="form-group-modern">
-              <label>Peran Akun</label>
-              <div className="role-radio-selector">
-                <label className={`role-radio-chip ${regRole === 'siswa' ? 'selected' : ''}`}>
-                  <input
-                    type="radio"
-                    name="account-role"
-                    value="siswa"
-                    checked={regRole === 'siswa'}
-                    onChange={() => setRegRole('siswa')}
-                  />
-                  <div className="chip-content">
-                    <User size={16} />
-                    <span>Siswa SMA Kelas XII</span>
-                  </div>
-                </label>
-
-                <label className={`role-radio-chip ${regRole === 'guru' ? 'selected' : ''}`}>
-                  <input
-                    type="radio"
-                    name="account-role"
-                    value="guru"
-                    checked={regRole === 'guru'}
-                    onChange={() => setRegRole('guru')}
-                  />
-                  <div className="chip-content">
-                    <GraduationCap size={16} />
-                    <span>Guru / Tenaga Pendidik</span>
-                  </div>
-                </label>
-              </div>
-            </div>
-
-            {/* Pilihan Kelas (if Siswa) */}
-            {regRole === 'siswa' && (
-              <div className="form-group-modern">
-                <label htmlFor="reg-class-select">Rombel / Kelas</label>
-                <select
-                  id="reg-class-select"
-                  className="select-modern"
-                  value={regClass}
-                  onChange={(e) => setRegClass(e.target.value)}
-                >
-                  <option value="XII MIPA 1">XII MIPA 1</option>
-                  <option value="XII MIPA 2">XII MIPA 2</option>
-                  <option value="XII MIPA 3">XII MIPA 3</option>
-                  <option value="XII IPS 1">XII IPS 1</option>
-                  <option value="XII IPS 2">XII IPS 2</option>
-                  <option value="Kelas XII Lainnya">Kelas XII Lainnya</option>
-                </select>
-              </div>
-            )}
-
-            {/* Kode Otorisasi Pendidik (if Guru) */}
-            {regRole === 'guru' && (
-              <div className="form-group-modern" style={{
-                background: '#fdf4ff',
-                border: '1px solid #f0abfc',
-                borderRadius: '10px',
-                padding: '12px 14px'
-              }}>
-                <label htmlFor="reg-teacher-code-input" style={{ color: '#86198f', fontWeight: 700 }}>
-                  Kode Otorisasi / PIN Pendidik Kimia <span style={{ color: '#ef4444' }}>*</span>
-                </label>
-                <div className="input-icon-wrapper" style={{ marginTop: '6px' }}>
-                  <KeyRound size={17} className="field-icon" style={{ color: '#a21caf' }} />
-                  <input
-                    type="password"
-                    id="reg-teacher-code-input"
-                    name="teacher-code"
-                    placeholder="Masukkan kode otorisasi guru..."
-                    value={regTeacherCode}
-                    onChange={(e) => setRegTeacherCode(e.target.value)}
-                    required
-                  />
-                </div>
-                <small style={{ fontSize: '0.78rem', color: '#701a75', marginTop: '6px', display: 'block', lineHeight: 1.4 }}>
-                  🔒 Akses pendaftaran guru dibatasi demi keamanan bank soal & privasi nilai siswa. Silakan masukkan kode verifikasi guru resmi.
-                </small>
-              </div>
-            )}
 
             {/* Password & Confirm */}
             <div className="form-grid-dual">
