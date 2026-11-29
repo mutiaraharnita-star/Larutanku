@@ -141,11 +141,41 @@ export interface QuizSubmission {
   uid?: string;
   studentName: string;
   studentClass: string;
+  userEmail?: string;
+  quizTitle?: string;
   score: number;
   totalQuestions: number;
   percentage: number;
+  correctCount?: number;
+  incorrectCount?: number;
+  answers?: Record<number, number>;
+  essayAnswers?: Record<number, string>;
+  essayFeedback?: Record<number, { score: number; notes: string }>;
   submittedAt: string;
   status: 'Lulus' | 'Remedial';
+  attemptNumber?: number;
+}
+
+export interface StudentLearningProgressDoc {
+  uid: string;
+  studentName: string;
+  studentEmail?: string;
+  studentClass: string;
+  completedModules: string[];
+  testedSolutions: string[];
+  observations: LabObservationRecord[];
+  highestQuizScore: number;
+  totalQuizAttempts: number;
+  lastQuizResult?: {
+    score: number;
+    total: number;
+    percentage: number;
+    date: string;
+  };
+  overallPercentage: number;
+  lastActivity: string;
+  lastActiveAt?: string;
+  updatedAt?: any;
 }
 
 export interface StudentProfile {

@@ -19,6 +19,7 @@ export const QuizSection: React.FC = () => {
     quizQuestions,
     addQuizSubmission,
     session,
+    progress,
     setActiveTab,
     quizDraft,
     saveQuizDraft,
@@ -142,10 +143,16 @@ export const QuizSection: React.FC = () => {
       addQuizSubmission({
         studentName,
         studentClass,
+        userEmail: session.email || undefined,
+        quizTitle: 'Kuis Evaluasi Kimia XII (Larutan Elektrolit)',
         score,
         totalQuestions,
         percentage,
+        correctCount: score,
+        incorrectCount: totalQuestions - score,
+        answers: { ...userAnswers },
         status: percentage >= 75 ? 'Lulus' : 'Remedial',
+        attemptNumber: (progress.totalQuizAttempts || 0) + 1,
       });
     } catch (err) {
       console.warn('addQuizSubmission failed:', err);
