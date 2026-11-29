@@ -151,7 +151,7 @@ const STORAGE_KEY_USERS = 'chemlearn_xii_registered_users_v1';
 const STORAGE_KEY_STUDENT_PROFILE = 'chemlearn_xii_student_profile_v1';
 const STORAGE_KEY_QUIZ_DRAFT = 'chemlearn_xii_quiz_draft_v1';
 
-export const getProgressStorageKey = (email?: string, uid?: string): string => {
+const getProgressStorageKey = (email?: string, uid?: string): string => {
   if (uid) return `chemlearn_xii_progress_uid_${uid}`;
   if (email) return `chemlearn_xii_progress_email_${email.toLowerCase().replace(/[^a-z0-9]/g, '_')}`;
   return 'chemlearn_xii_progress_guest';
@@ -348,11 +348,14 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [isFirebaseConnected, setIsFirebaseConnected] = useState<boolean>(false);
 
   // Load progress when session user changes (Solves: "Progres siswa tercampur antar akun")
-  useEffect(() => {
-    const key = getProgressStorageKey(session.email, session.uid);
-    const userProgress = safeStorage.getJSON<UserProgress>(key, defaultProgress);
+  const currentKey = getProgressStorageKey(session.email, session.uid);
+  const [prevProgressKey, setPrevProgressKey] = useState(currentKey);
+
+  if (currentKey !== prevProgressKey) {
+    setPrevProgressKey(currentKey);
+    const userProgress = safeStorage.getJSON<UserProgress>(currentKey, defaultProgress);
     setProgress(userProgress);
-  }, [session.email, session.uid]);
+  }
 
   // Sync to safe storage
   useEffect(() => {
@@ -636,7 +639,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setIsFirebaseConnected(true);
         closeAuthModal();
 
-        if (role === 'guru' && (activeTab === 'kuis' || activeTab === 'progres')) {
+        if (role === 'guru' && (activeTabState === 'kuis' || activeTabState === 'progres')) {
           setActiveTab('bank-soal');
         }
 
@@ -1043,7 +1046,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // Verifiable verifyAndSwitchRole with teacher login requirement
   const verifyAndSwitchRole = (
     targetRole: UserRole,
-    enteredPin?: string,
+    _enteredPin?: string,
     name?: string,
     studentClass?: string
   ): { success: boolean; message: string } => {
