@@ -12,7 +12,6 @@ import {
   GraduationCap,
   FileQuestion,
   FileSpreadsheet,
-  ArrowRightLeft,
   LogOut,
   LogIn,
 } from 'lucide-react';
@@ -30,7 +29,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onHideSidebar }) => {
     session,
     openAuthModal,
     logout,
-    switchRole,
   } = useProgress();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -79,16 +77,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onHideSidebar }) => {
     if (mainContainer) {
       mainContainer.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  };
-
-  const handleRequestSwitchRole = (target: 'guru' | 'siswa') => {
-    setProfileDropdownOpen(false);
-    setMobileMenuOpen(false);
-    if (target === 'guru') {
-      openAuthModal('guru', 'Masuk Akun Guru untuk Mengakses Panel Guru (Bank Soal & Rekap Nilai)');
-      return;
-    }
-    switchRole(target);
   };
 
   return (
@@ -239,53 +227,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onHideSidebar }) => {
 
                       <div className="dropdown-divider" />
 
-                      {/* Direct Switch Role - No PIN */}
-                      {isGuru ? (
-                        <button
-                          type="button"
-                          className="dropdown-item-btn"
-                          onClick={() => handleRequestSwitchRole('siswa')}
-                        >
-                          <ArrowRightLeft size={16} />
-                          <div className="dd-item-text">
-                            <span>Beralih ke Mode Siswa</span>
-                            <small>Akses modul materi, lab, dan kuis evaluasi</small>
-                          </div>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="dropdown-item-btn"
-                          onClick={() => {
-                            setProfileDropdownOpen(false);
-                            openAuthModal('guru', 'Masuk Akun Guru untuk Mengakses Panel Pengelolaan');
-                          }}
-                        >
-                          <GraduationCap size={16} />
-                          <div className="dd-item-text">
-                            <span>Masuk Akun Guru</span>
-                            <small>Kelola Bank Soal & Rekap Nilai Siswa</small>
-                          </div>
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        className="dropdown-item-btn"
-                        onClick={() => {
-                          setProfileDropdownOpen(false);
-                          openAuthModal('login');
-                        }}
-                      >
-                        <LogIn size={16} />
-                        <div className="dd-item-text">
-                          <span>Ganti Akun / Masuk Akun Lain</span>
-                          <small>Masuk dengan email / Google</small>
-                        </div>
-                      </button>
-
-                      <div className="dropdown-divider" />
-
                       <button
                         type="button"
                         className="dropdown-item-btn text-danger"
@@ -347,22 +288,14 @@ export const Navbar: React.FC<NavbarProps> = ({ onHideSidebar }) => {
                 <div className="m-role-actions">
                   <button
                     type="button"
-                    className="btn btn-sm btn-outline"
-                    onClick={() => handleRequestSwitchRole(isGuru ? 'siswa' : 'guru')}
-                  >
-                    <ArrowRightLeft size={13} />
-                    <span>{isGuru ? 'Beralih ke Siswa' : 'Beralih ke Guru'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost text-danger"
+                    className="btn btn-sm btn-ghost text-danger full-width"
                     onClick={() => {
                       logout();
                       setMobileMenuOpen(false);
                     }}
                   >
                     <LogOut size={13} />
-                    <span>Keluar</span>
+                    <span>Keluar (Logout)</span>
                   </button>
                 </div>
               </div>
