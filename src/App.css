@@ -253,22 +253,49 @@
   .app-root-wrapper {
     flex-direction: row !important;
     align-items: stretch;
+    height: 100vh !important;
+    height: 100dvh !important;
+    max-height: 100vh !important;
+    overflow: hidden !important;
   }
 
+  /* Ruang eksplorasi di samping navbar yang bergulir mandiri */
   .app-main-container {
     flex: 1;
     min-width: 0;
+    height: 100vh !important;
+    height: 100dvh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    scroll-behavior: smooth;
   }
 
+  .app-main-container::-webkit-scrollbar {
+    width: 8px;
+  }
+  .app-main-container::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .app-main-container::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+  }
+  .app-main-container::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  /* Navbar kiri tetap diam / tidak bergeser saat ruang eksplor digulir */
   .navbar-container {
     width: 270px !important;
     min-width: 270px !important;
     max-width: 270px !important;
     height: 100vh !important;
-    position: sticky !important;
+    height: 100dvh !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
     top: 0 !important;
     left: 0 !important;
     border-bottom: none !important;

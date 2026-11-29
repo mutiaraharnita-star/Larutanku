@@ -75,6 +75,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onHideSidebar }) => {
     setMobileMenuOpen(false);
     setProfileDropdownOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    const mainContainer = document.querySelector('.app-main-container');
+    if (mainContainer) {
+      mainContainer.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleRequestSwitchRole = (target: 'guru' | 'siswa') => {

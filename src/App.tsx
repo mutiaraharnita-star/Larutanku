@@ -90,6 +90,10 @@ const MainContent: React.FC = () => {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    const mainContainer = document.querySelector('.app-main-container');
+    if (mainContainer) {
+      mainContainer.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }, [activeTab]);
 
   return (
