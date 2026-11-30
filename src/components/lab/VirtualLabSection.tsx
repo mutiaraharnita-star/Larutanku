@@ -5,6 +5,7 @@ import { ApparatusView } from './ApparatusView';
 import { SubmicroscopicView } from './SubmicroscopicView';
 import { LabControls } from './LabControls';
 import { ScientificExplanation } from './ScientificExplanation';
+import { IonizationCalculator } from './IonizationCalculator';
 import { ObservationSheet } from './ObservationSheet';
 import { useProgress } from '../../context/ProgressContext';
 import { FlaskConical, Eye, Sparkles } from 'lucide-react';
@@ -137,6 +138,12 @@ export const VirtualLabSection: React.FC = () => {
 
       {/* Scientific Explanation Card */}
       <ScientificExplanation solution={currentSolution} />
+
+      {/* Kalkulator Derajat Ionisasi */}
+      <IonizationCalculator
+        currentSolution={currentSolution}
+        concentration={concentration}
+      />
 
       {/* Student Observation Sheet */}
       <ObservationSheet />
