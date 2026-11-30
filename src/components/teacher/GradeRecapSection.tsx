@@ -86,7 +86,6 @@ export const GradeRecapSection: React.FC = () => {
     isDataLoading,
     refreshStudentData,
     gradeEssaySubmission,
-    cleanBogusData,
     isFirebaseConnected,
   } = useProgress();
 
@@ -105,9 +104,6 @@ export const GradeRecapSection: React.FC = () => {
 
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const addDialogRef = useAccessibleDialog(showAddModal, () => setShowAddModal(false));
-
-  // Purge bogus / mock data state
-  const [isCleaning, setIsCleaning] = useState<boolean>(false);
 
   // Student Detail Modal state
   const [selectedStudent, setSelectedStudent] = useState<AggregatedStudent | null>(null);
@@ -312,22 +308,6 @@ export const GradeRecapSection: React.FC = () => {
       return 0; // default insertion order (newest first)
     });
 
-  // Action to purge bogus/dummy accounts
-  const handleCleanBogus = async () => {
-    if (!window.confirm('Bersihkan seluruh data akun bodong, entri dummy, dan sesi tamu tanpa email dari sistem dan Cloud Firestore?')) {
-      return;
-    }
-    setIsCleaning(true);
-    try {
-      const res = await cleanBogusData();
-      alert(res.message);
-    } catch (e: any) {
-      alert('Gagal membersihkan data: ' + (e?.message || 'Terjadi kesalahan'));
-    } finally {
-      setIsCleaning(false);
-    }
-  };
-
   // Export to CSV
   const handleExportCSV = () => {
     if (quizSubmissions.length === 0) {
@@ -449,17 +429,6 @@ export const GradeRecapSection: React.FC = () => {
             >
               <RefreshCw size={14} className={isDataLoading ? 'spin-icon' : ''} />
               <span>{isDataLoading ? 'Memuat Data...' : 'Segarkan Data'}</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              onClick={handleCleanBogus}
-              disabled={isCleaning || isDataLoading}
-              title="Hapus data akun dummy / bodong dan guest session tanpa email"
-              style={{ color: '#ef4444', borderColor: '#fca5a5' }}
-            >
-              <Trash2 size={14} className={isCleaning ? 'spin-icon' : ''} />
-              <span>{isCleaning ? 'Membersihkan...' : 'Bersihkan Akun Bodong'}</span>
             </button>
           </div>
         </div>
@@ -1558,21 +1527,11 @@ export const GradeRecapSection: React.FC = () => {
             <div className="confirm-icon-wrapper danger-tone">
               <AlertTriangle size={32} />
             </div>
-            <h3 className="confirm-title">Kelola Rekapitulasi Data Siswa</h3>
+            <h3 className="confirm-title">Kosongkan Riwayat Nilai Kuis</h3>
             <p className="confirm-desc">
-              Pilih tindakan pembersihan data untuk Dashboard Guru.
+              Apakah Anda yakin ingin mengosongkan seluruh catatan pengerjaan kuis siswa pada tabel rekapitulasi?
             </p>
             <div className="confirm-actions" style={{ flexDirection: 'column', gap: '8px' }}>
-              <button
-                type="button"
-                className="btn btn-warning"
-                onClick={async () => {
-                  setShowClearModal(false);
-                  await handleCleanBogus();
-                }}
-              >
-                Bersihkan Akun Bodong & Data Dummy
-              </button>
               <button
                 type="button"
                 className="btn btn-danger"
